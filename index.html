@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rekam Medis Dashboard | Analisis Dokumen</title>
+    <meta name="description" content="Dashboard cerdas untuk analisis dokumen rekam medis rawat inap.">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons: Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="ph-fill ph-hospital icon-brand"></i>
+                <h2>Medika<span class="text-primary">Dash</span></h2>
+            </div>
+
+            <nav class="sidebar-nav">
+                <p class="nav-label">MENU UTAMA</p>
+                <ul class="nav-list">
+                    <li class="nav-item active">
+                        <a href="#" class="nav-link" data-target="view-dashboard">
+                            <i class="ph ph-squares-four"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-target="view-dokumen-masuk">
+                            <i class="ph ph-file-text"></i>
+                            <span>Dokumen Masuk</span>
+                            <span class="badge">12</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-target="view-pasien">
+                            <i class="ph ph-users"></i>
+                            <span>Pasien Rawat Inap</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-target="view-laporan">
+                            <i class="ph ph-chart-line-up"></i>
+                            <span>Laporan Analisis</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <p class="nav-label">MASTER DATA</p>
+                <ul class="nav-list">
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-target="view-master-pasien">
+                            <i class="ph ph-user-circle"></i>
+                            <span>Data Pasien</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-target="view-master-dokter">
+                            <i class="ph ph-stethoscope"></i>
+                            <span>Data Dokter</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-target="view-master-dokumen">
+                            <i class="ph ph-files"></i>
+                            <span>Data Dokumen</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-target="view-master-divisi">
+                            <i class="ph ph-buildings"></i>
+                            <span>Data Divisi</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-target="view-master-ruangan">
+                            <i class="ph ph-bed"></i>
+                            <span>Data Ruangan</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <p class="nav-label mt-auto">PENGATURAN</p>
+                <ul class="nav-list">
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-target="view-pengaturan">
+                            <i class="ph ph-gear"></i>
+                            <span>Pengaturan Sistem</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link">
+                            <i class="ph ph-sign-out"></i>
+                            <span>Keluar</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Global Header -->
+            <header class="topbar">
+                <div class="search-bar">
+                    <i class="ph ph-magnifying-glass"></i>
+                    <input type="text" placeholder="Cari data, nama pasien, atau dokumen..." id="searchInput">
+                </div>
+
+                <div class="user-profile">
+                    <button class="icon-btn" aria-label="Notifikasi">
+                        <i class="ph ph-bell"></i>
+                        <span class="indicator"></span>
+                    </button>
+                    <div class="avatar-container">
+                        <img src="https://ui-avatars.com/api/?name=Dr+Budi&background=0D8ABC&color=fff"
+                            alt="User Profile" class="avatar">
+                        <div class="user-info">
+                            <span class="user-name">Dr. Budi Santoso</span>
+                            <span class="user-role">Poli Rawat Inap</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dynamic Views Container -->
+            <div class="content-wrapper">
+
+                <!-- VIEW: Dashboard Utama -->
+                <section id="view-dashboard" class="view-section active">
+                    <div class="page-header">
+                        <div>
+                            <h1 class="page-title">Ikhtisar Analisis Dokumen</h1>
+                            <p class="page-subtitle">Pantau status analisis dokumen rekam medis pasien rawat inap hari
+                                ini.</p>
+                        </div>
+                        <div class="date-filter">
+                            <button class="btn btn-outline">
+                                <i class="ph ph-calendar-blank"></i>
+                                Hari Ini: <span id="currentDateDisplay"></span>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Summary Cards -->
+                    <div class="summary-cards">
+                        <div class="card stat-card">
+                            <div class="stat-icon bg-blue-light">
+                                <i class="ph ph-users text-blue"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-label">Total Kunjungan Hari Ini</p>
+                                <h3 class="stat-value" id="statTotalVisits">0</h3>
+                            </div>
+                            <div class="stat-trend positive">
+                                <i class="ph ph-trend-up"></i>
+                                <span>+5% dari kemarin</span>
+                            </div>
+                        </div>
+
+                        <div class="card stat-card">
+                            <div class="stat-icon bg-green-light">
+                                <i class="ph ph-check-circle text-green"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-label">Dokumen Dianalisis</p>
+                                <h3 class="stat-value" id="statAnalyzed">0</h3>
+                            </div>
+                            <div class="stat-trend positive">
+                                <i class="ph ph-trend-up"></i>
+                                <span>+12% dari kemarin</span>
+                            </div>
+                        </div>
+
+                        <div class="card stat-card">
+                            <div class="stat-icon bg-yellow-light">
+                                <i class="ph ph-clock-countdown text-yellow"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-label">Menunggu Analisis AI</p>
+                                <h3 class="stat-value" id="statPending">0</h3>
+                            </div>
+                        </div>
+
+                        <div class="card stat-card">
+                            <div class="stat-icon bg-red-light">
+                                <i class="ph ph-warning-circle text-red"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-label">Perlu Tinjauan Lanjut</p>
+                                <h3 class="stat-value" id="statReview">0</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Data Table Section -->
+                    <div class="data-section card">
+                        <div class="section-header">
+                            <h2>Daftar Kunjungan Pasien & Status Dokumen</h2>
+                            <div class="table-actions">
+                                <button class="btn btn-outline is-small">
+                                    <i class="ph ph-funnel"></i>
+                                    Filter
+                                </button>
+                                <button class="btn btn-primary is-small">
+                                    <i class="ph ph-export"></i>
+                                    Ekspor
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>No. RM</th>
+                                        <th>Nama Pasien</th>
+                                        <th>Waktu Masuk</th>
+                                        <th>Dokumen Tersedia</th>
+                                        <th>Status Analisis AI</th>
+                                        <th>Tingkat Risiko</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="patientTableBody">
+                                    <!-- Populated by app.js -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="pagination">
+                            <span class="page-info">Menampilkan 1-5 dari 24 kunjungan</span>
+                            <div class="page-controls">
+                                <button class="btn-icon" disabled><i class="ph ph-caret-left"></i></button>
+                                <button class="btn-page active">1</button>
+                                <button class="btn-page">2</button>
+                                <button class="btn-page">3</button>
+                                <button class="btn-icon"><i class="ph ph-caret-right"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW: Master Dokumen (Loaded Dynamically) -->
+                <section id="view-master-dokumen" class="view-section" data-url="master-dokumen.html">
+                    <div class="loader-container text-center py-5">
+                        <i class="ph ph-spinner ph-spin" style="font-size: 2rem;"></i>
+                        <p>Memuat Data Dokumen...</p>
+                    </div>
+                </section>
+
+                <!-- VIEW: Master Divisi (Loaded Dynamically) -->
+                <section id="view-master-divisi" class="view-section" data-url="master-divisi.html">
+                    <div class="loader-container text-center py-5">
+                        <i class="ph ph-spinner ph-spin" style="font-size: 2rem;"></i>
+                        <p>Memuat Data Divisi...</p>
+                    </div>
+                </section>
+
+                <!-- VIEW: Master Ruangan (Loaded Dynamically) -->
+                <section id="view-master-ruangan" class="view-section" data-url="master-ruangan.html">
+                    <div class="loader-container text-center py-5">
+                        <i class="ph ph-spinner ph-spin" style="font-size: 2rem;"></i>
+                        <p>Memuat Data Ruangan...</p>
+                    </div>
+                </section>
+
+                <!-- VIEW: Master Pasien (Loaded Dynamically) -->
+                <section id="view-master-pasien" class="view-section" data-url="master-pasien.html">
+                    <div class="loader-container text-center py-5">
+                        <i class="ph ph-spinner ph-spin" style="font-size: 2rem;"></i>
+                        <p>Memuat Data Pasien...</p>
+                    </div>
+                </section>
+
+                <!-- VIEW: Master Dokter (Loaded Dynamically) -->
+                <section id="view-master-dokter" class="view-section" data-url="master-dokter.html">
+                    <div class="loader-container text-center py-5">
+                        <i class="ph ph-spinner ph-spin" style="font-size: 2rem;"></i>
+                        <p>Memuat Data Dokter...</p>
+                    </div>
+                </section>
+
+                <!-- Placeholder views for completeness -->
+                <section id="view-dokumen-masuk" class="view-section">
+                    <div class="page-header">
+                        <h1 class="page-title">Dokumen Masuk</h1>
+                    </div>
+                    <p>Halaman ini sedang dalam pengembangan.</p>
+                </section>
+                <section id="view-pasien" class="view-section">
+                    <div class="page-header">
+                        <h1 class="page-title">Data Pasien Rawat Inap</h1>
+                    </div>
+                    <p>Halaman ini sedang dalam pengembangan. Untuk mengelola data induk pasien, gunakan menu
+                        <strong>Master Data > Data Pasien</strong>.
+                    </p>
+                </section>
+                <section id="view-laporan" class="view-section">
+                    <div class="page-header">
+                        <h1 class="page-title">Laporan Analisis</h1>
+                    </div>
+                    <p>Halaman ini sedang dalam pengembangan.</p>
+                </section>
+                <section id="view-pengaturan" class="view-section">
+                    <div class="page-header">
+                        <h1 class="page-title">Pengaturan Sistem</h1>
+                    </div>
+                    <p>Halaman ini sedang dalam pengembangan.</p>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for Document Analysis Result (Global) -->
+    <div class="modal-overlay" id="analysisModal">
+        <div class="modal-container">
+            <header class="modal-header">
+                <h2>Detail Analisis Dokumen Rekam Medis</h2>
+                <button class="btn-icon close-modal" aria-label="Tutup"><i class="ph ph-x"></i></button>
+            </header>
+            <div class="modal-body">
+                <div class="patient-summary bg-light">
+                    <div class="summary-item">
+                        <span class="label">Nama Pasien:</span>
+                        <span class="value" id="modalPatientName">-</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="label">No. Rekam Medis:</span>
+                        <span class="value" id="modalRM">-</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="label">Tgl. Kunjungan:</span>
+                        <span class="value" id="modalDate">-</span>
+                    </div>
+                </div>
+
+                <h3 class="section-title mt-4">Kesimpulan AI Analyst</h3>
+                <div class="ai-summary glass-card p-4">
+                    <div class="ai-header">
+                        <i class="ph-fill ph-sparkle text-primary"></i>
+                        <strong>Ringkasan Eksekutif</strong>
+                    </div>
+                    <p id="modalAiSummary">Memuat analisis...</p>
+                </div>
+
+                <div class="detail-grid mt-4">
+                    <div class="detail-card">
+                        <h4>Riwayat Diagnosis</h4>
+                        <ul id="modalDiagnosis" class="bullet-list">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Rencana Tindakan / Terapi</h4>
+                        <ul id="modalActions" class="bullet-list">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="extracted-documents mt-4">
+                    <h4>Dokumen yang Dianalisis</h4>
+                    <div class="document-tags" id="modalDocs">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+            <footer class="modal-footer">
+                <button class="btn btn-outline close-modal">Tutup</button>
+                <button class="btn btn-primary">Konfirmasi Tindakan</button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/mockData.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/masterData.js"></script>
+</body>
+
+</html>

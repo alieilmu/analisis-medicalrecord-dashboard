@@ -1,0 +1,94 @@
+<!-- VIEW: Master Pasien -->
+<section id="view-master-pasien" class="view-section active">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Master Data: Pasien</h1>
+            <p class="page-subtitle">Kelola data induk pasien, termasuk nomor rekam medis dan demografi dasar.</p>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <div class="form-header">
+            <h3>Tambah Pasien Baru</h3>
+            <p>Masukkan data pasien ke dalam sistem. Format No. RM: 00-00-00-00.</p>
+        </div>
+
+        <form class="master-form" id="formPasien" data-tipe="pasien">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="pasienId" class="form-label required">No. Rekam Medis</label>
+                    <input type="text" id="pasienId" name="id" class="form-control"
+                        placeholder="Masukkan Nomor Rekam Medis" required>
+                </div>
+                <div class="form-group">
+                    <label for="pasienName" class="form-label required">Nama Lengkap Pasien</label>
+                    <input type="text" id="pasienName" name="name" class="form-control" placeholder="Sesuai KTP"
+                        required>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="pasienTglLahir" class="form-label required">Tanggal Lahir</label>
+                    <input type="date" id="pasienTglLahir" name="tgl_lahir" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="pasienJk" class="form-label required">Jenis Kelamin</label>
+                    <select id="pasienJk" name="jk" class="form-control" required>
+                        <option value="" disabled selected>Pilih jenis kelamin...</option>
+                        <option value="Laki-laki">Laki-laki</option>
+                        <option value="Perempuan">Perempuan</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="pasienStatusPernikahan" class="form-label required">Status Pernikahan</label>
+                    <select id="pasienStatusPernikahan" name="status_pernikahan" class="form-control" required>
+                        <option value="" disabled selected>Pilih status pernikahan...</option>
+                        <option value="Belum Menikah">Belum Menikah</option>
+                        <option value="Sudah Menikah">Sudah Menikah</option>
+                        <option value="Janda/Duda">Janda/Duda</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="pasienTitle" class="form-label">Title (Otomatis)</label>
+                    <input type="text" id="pasienTitle" name="title" class="form-control" readonly
+                        style="background-color: var(--gray-100);" placeholder="Terisi Otomatis">
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 1.5rem;">
+                <label for="pasienAlamat" class="form-label">Alamat Lengkap</label>
+                <textarea id="pasienAlamat" name="alamat" class="form-control"
+                    placeholder="Alamat domisili saat ini..."></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="reset" class="btn btn-outline">Batal</button>
+                <button type="submit" class="btn btn-primary"><i class="ph ph-floppy-disk"></i> Simpan Data</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="data-section card">
+        <div class="section-header">
+            <h2>Daftar Pasien Terdaftar</h2>
+        </div>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th width="5%">No</th>
+                        <th width="15%">No. RM</th>
+                        <th width="30%">Nama Pasien</th>
+                        <th width="15%">L/P</th>
+                        <th width="20%">Tgl Lahir / Usia</th>
+                        <th width="15%">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBodyPasien">
+                    <!-- Data injected via masterData.js -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
