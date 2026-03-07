@@ -29,11 +29,10 @@
             </div>
 
             <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label for="dokumenDivisiId" class="form-label required">Divisi Terkait
-                    (Pengampu)</label>
-                <select id="dokumenDivisiId" name="divisi_id" class="form-control" required>
-                    <option value="" disabled selected>Pilih divisi pengampu dokumen...</option>
-                    <!-- Options will be dynamically populated from masterData.js -->
+                <label for="dokumenUnitId" class="form-label required">Unit Terkait</label>
+                <select id="dokumenUnitId" name="unit_id" class="form-control" required>
+                    <!-- Populated from masterData.js -->
+                    <option value="" disabled selected>Memuat unit...</option>
                 </select>
             </div>
 
@@ -48,6 +47,18 @@
     <div class="data-section card">
         <div class="section-header">
             <h2>Daftar Dokumen Klasifikasi</h2>
+            <div class="table-actions">
+                <button type="button" class="btn btn-outline is-small" onclick="downloadTemplateDokumen()">
+                    <i class="ph ph-file-xls"></i> Template Excel
+                </button>
+                <button type="button" class="btn btn-primary is-small" id="btnImportDokumenClick">
+                    <i class="ph ph-import"></i> Import Excel
+                </button>
+                <button type="button" class="btn btn-primary is-small" onclick="exportDokumenToExcel()">
+                    <i class="ph ph-export"></i> Export Excel
+                </button>
+                <input type="file" id="importDokumenExcel" accept=".xlsx, .xls" style="display: none;">
+            </div>
         </div>
         <div class="table-container">
             <table class="data-table">
@@ -55,8 +66,8 @@
                     <tr>
                         <th width="5%">No</th>
                         <th width="15%">Kode Dokumen</th>
-                        <th width="40%">Nama Dokumen</th>
-                        <th width="25%">Divisi Terkait</th>
+                        <th width="30%">Nama Dokumen</th>
+                        <th width="20%">Unit Terkait</th>
                         <th width="15%">Aksi</th>
                     </tr>
                 </thead>

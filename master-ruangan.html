@@ -32,12 +32,17 @@
                     <label for="ruanganKelas" class="form-label required">Kelas Perawatan</label>
                     <select id="ruanganKelas" name="kelas" class="form-control" required>
                         <option value="" disabled selected>Pilih kelas ruangan...</option>
-                        <option value="VVIP">VVIP</option>
+                        <option value="Suite">Suite</option>
                         <option value="VIP">VIP</option>
                         <option value="Kelas 1">Kelas 1</option>
                         <option value="Kelas 2">Kelas 2</option>
                         <option value="Kelas 3">Kelas 3</option>
                         <option value="Intensif">Intensif / ICU</option>
+                        <option value="Rawat Jalan">Rawat Jalan</option>
+                        <option value="Perinatologi">Perinatologi</option>
+                        <option value="Isolasi">Isolasi</option>
+                        <option value="Transit">Transit</option>
+                        <option value="Lainnya">Lainnya</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -58,7 +63,19 @@
 
     <div class="data-section card">
         <div class="section-header">
-            <h2>Daftar Ruang Rawat Terdaftar</h2>
+            <h2>Daftar Ruangan Terdaftar</h2>
+            <div class="table-actions">
+                <button type="button" class="btn btn-outline is-small" onclick="downloadTemplateRuangan()">
+                    <i class="ph ph-file-xls"></i> Template Excel
+                </button>
+                <button type="button" class="btn btn-primary is-small" id="btnImportRuanganClick">
+                    <i class="ph ph-import"></i> Import Excel
+                </button>
+                <button type="button" class="btn btn-primary is-small" onclick="exportRuanganToExcel()">
+                    <i class="ph ph-export"></i> Export Excel
+                </button>
+                <input type="file" id="importRuanganExcel" accept=".xlsx, .xls" style="display: none;">
+            </div>
         </div>
         <div class="table-container">
             <table class="data-table">

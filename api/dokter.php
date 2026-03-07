@@ -23,7 +23,7 @@ $data = json_decode(file_get_contents("php://input"));
 switch ($method) {
     case 'GET':
         if (isset($_GET['id'])) {
-            $stmt = $conn->prepare("SELECT d.id, p.name, p.title, d.spesialis, d.divisi_id, divi.name as divisi_name, d.created_at FROM dokter d JOIN pasien p ON d.id = p.id LEFT JOIN divisi divi ON d.divisi_id = divi.id WHERE d.id = :id");
+            $stmt = $conn->prepare("SELECT d.id, d.name, d.spesialis, d.unit_id, unit.name as unit_name, d.created_at FROM dokter d LEFT JOIN unit unit ON d.unit_id = unit.id WHERE d.id = :id");
             $stmt->bindParam(':id', $_GET['id']);
             $stmt->execute();
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -35,7 +35,7 @@ switch ($method) {
             }
         }
         else {
-            $stmt = $conn->prepare("SELECT d.id, p.name, p.title, d.spesialis, d.divisi_id, divi.name as divisi_name, d.created_at FROM dokter d JOIN pasien p ON d.id = p.id LEFT JOIN divisi divi ON d.divisi_id = divi.id ORDER BY d.created_at DESC");
+            $stmt = $conn->prepare("SELECT d.id, d.name, d.spesialis, d.unit_id, unit.name as unit_name, d.created_at FROM dokter d LEFT JOIN unit unit ON d.unit_id = unit.id ORDER BY d.created_at DESC");
             $stmt->execute();
             $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
             echo json_encode($result);
@@ -43,66 +43,51 @@ switch ($method) {
         break;
 
     case 'POST':
-        if (!empty($data->id) && !empty($data->spesialis) && !empty($data->divisi_id)) {
+        if (!empty($data->id) && !empty($data->name) && !empty($data->spesialis) && !empty($data->unit_id)) {
             try {
-                $conn->beginTransaction();
-
-                // 1. Insert ke tabel Dokter
-                $stmt = $conn->prepare("INSERT INTO dokter (id, spesialis, divisi_id) VALUES (:id, :spesialis, :divisi_id)");
+                $stmt = $conn->prepare("INSERT INTO dokter (id, name, spesialis, unit_id) VALUES (:id, :name, :spesialis, :unit_id)");
                 $stmt->bindParam(':id', $data->id);
+                $stmt->bindParam(':name', $data->name);
                 $stmt->bindParam(':spesialis', $data->spesialis);
-                $stmt->bindParam(':divisi_id', $data->divisi_id);
-                $stmt->execute();
+                $stmt->bindParam(':unit_id', $data->unit_id);
 
-                // 2. Update tabel Pasien status is_doctor dan title
-                $title = strpos(strtolower($data->spesialis), 'gigi') !== false ? 'drg' : 'dr';
-                $stmt2 = $conn->prepare("UPDATE pasien SET is_doctor = true, title = :title WHERE id = :id");
-                $stmt2->bindParam(':title', $title);
-                $stmt2->bindParam(':id', $data->id);
-                $stmt2->execute();
-
-                $conn->commit();
-                http_response_code(201);
-                echo json_encode(["message" => "Dokter created successfully."]);
-            }
-            catch (PDOException $e) {
-                $conn->rollBack();
+                if ($stmt->execute()) {
+                    http_response_code(201);
+                    echo json_encode(["message" => "Dokter created successfully."]);
+                } else {
+                    http_response_code(503);
+                    echo json_encode(["message" => "Unable to create dokter."]);
+                }
+            } catch (PDOException $e) {
                 http_response_code(503);
                 echo json_encode(["message" => "Unable to create dokter.", "error" => $e->getMessage()]);
             }
         }
         else {
             http_response_code(400);
-            echo json_encode(["message" => "Incomplete data. ID, spesialis, and divisi_id are required."]);
+            echo json_encode(["message" => "Incomplete data. ID, name, spesialis, and unit_id are required."]);
         }
         break;
 
     case 'PUT':
-        if (!empty($data->id) && !empty($data->spesialis) && !empty($data->divisi_id)) {
+        if (!empty($data->id) && !empty($data->name) && !empty($data->spesialis) && !empty($data->unit_id)) {
             try {
-                $conn->beginTransaction();
-
-                $stmt = $conn->prepare("UPDATE dokter SET spesialis = :spesialis, divisi_id = :divisi_id WHERE id = :id");
+                $stmt = $conn->prepare("UPDATE dokter SET name = :name, spesialis = :spesialis, unit_id = :unit_id WHERE id = :id");
                 $stmt->bindParam(':id', $data->id);
+                $stmt->bindParam(':name', $data->name);
                 $stmt->bindParam(':spesialis', $data->spesialis);
-                $stmt->bindParam(':divisi_id', $data->divisi_id);
-                $stmt->execute();
+                $stmt->bindParam(':unit_id', $data->unit_id);
 
-                // Update title jika spesialis berubah
-                $title = strpos(strtolower($data->spesialis), 'gigi') !== false ? 'drg' : 'dr';
-                $stmt2 = $conn->prepare("UPDATE pasien SET title = :title WHERE id = :id");
-                $stmt2->bindParam(':title', $title);
-                $stmt2->bindParam(':id', $data->id);
-                $stmt2->execute();
-
-                $conn->commit();
-                http_response_code(200);
-                echo json_encode(["message" => "Dokter updated."]);
-            }
-            catch (PDOException $e) {
-                $conn->rollBack();
+                if ($stmt->execute()) {
+                    http_response_code(200);
+                    echo json_encode(["message" => "Dokter updated."]);
+                } else {
+                    http_response_code(503);
+                    echo json_encode(["message" => "Unable to update dokter."]);
+                }
+            } catch (PDOException $e) {
                 http_response_code(503);
-                echo json_encode(["message" => "Unable to update dokter."]);
+                echo json_encode(["message" => "Unable to update dokter.", "error" => $e->getMessage()]);
             }
         }
         else {
@@ -114,26 +99,14 @@ switch ($method) {
     case 'DELETE':
         $id = isset($data->id) ? $data->id : (isset($_GET['id']) ? $_GET['id'] : null);
         if ($id) {
-            try {
-                $conn->beginTransaction();
-
-                $stmt = $conn->prepare("DELETE FROM dokter WHERE id = :id");
-                $stmt->bindParam(':id', $id);
-                $stmt->execute();
-
-                // Kembalikan is_doctor jadi false dan title kosong/atau dibiarkan diupdate kembali manual
-                $stmt2 = $conn->prepare("UPDATE pasien SET is_doctor = false WHERE id = :id");
-                $stmt2->bindParam(':id', $id);
-                $stmt2->execute();
-
-                $conn->commit();
+            $stmt = $conn->prepare("DELETE FROM dokter WHERE id = :id");
+            $stmt->bindParam(':id', $id);
+            if ($stmt->execute()) {
                 http_response_code(200);
                 echo json_encode(["message" => "Dokter deleted."]);
-            }
-            catch (PDOException $e) {
-                $conn->rollBack();
+            } else {
                 http_response_code(503);
-                echo json_encode(["message" => "Unable to delete dokter.", "error" => $e->getMessage()]);
+                echo json_encode(["message" => "Unable to delete dokter."]);
             }
         }
         else {

@@ -23,7 +23,7 @@ $data = json_decode(file_get_contents("php://input"));
 switch ($method) {
     case 'GET':
         if (isset($_GET['id'])) {
-            $stmt = $conn->prepare("SELECT id, name, tgl_lahir, jk, status_pernikahan, title, is_doctor, alamat, created_at FROM pasien WHERE id = :id");
+            $stmt = $conn->prepare("SELECT id, name, tgl_lahir, jk, status_pernikahan, title, alamat, created_at FROM pasien WHERE id = :id");
             $stmt->bindParam(':id', $_GET['id']);
             $stmt->execute();
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -35,7 +35,7 @@ switch ($method) {
             }
         }
         else {
-            $stmt = $conn->prepare("SELECT id, name, tgl_lahir, jk, status_pernikahan, title, is_doctor, alamat, created_at FROM pasien ORDER BY created_at DESC");
+            $stmt = $conn->prepare("SELECT id, name, tgl_lahir, jk, status_pernikahan, title, alamat, created_at FROM pasien ORDER BY created_at DESC");
             $stmt->execute();
             $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
             echo json_encode($result);

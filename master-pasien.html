@@ -72,6 +72,18 @@
     <div class="data-section card">
         <div class="section-header">
             <h2>Daftar Pasien Terdaftar</h2>
+            <div class="table-actions">
+                <button type="button" class="btn btn-outline is-small" onclick="downloadTemplatePasien()">
+                    <i class="ph ph-file-xls"></i> Template Excel
+                </button>
+                <button type="button" class="btn btn-primary is-small" id="btnImportPasienClick">
+                    <i class="ph ph-import"></i> Import Excel
+                </button>
+                <button type="button" class="btn btn-primary is-small" onclick="exportPasienToExcel()">
+                    <i class="ph ph-export"></i> Export Excel
+                </button>
+                <input type="file" id="importPasienExcel" accept=".xlsx, .xls" style="display: none;">
+            </div>
         </div>
         <div class="table-container">
             <table class="data-table">

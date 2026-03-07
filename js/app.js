@@ -112,7 +112,7 @@ function setupNavigation() {
 
 async function triggerViewInitializer(targetId) {
     const viewInitializers = {
-        'view-master-divisi': typeof initMasterDivisi === 'function' ? initMasterDivisi : null,
+        'view-master-unit': typeof initMasterUnit === 'function' ? initMasterUnit : null,
         'view-master-ruangan': typeof initMasterRuangan === 'function' ? initMasterRuangan : null,
         'view-master-dokumen': typeof initMasterDokumen === 'function' ? initMasterDokumen : null,
         'view-master-pasien': typeof initMasterPasien === 'function' ? initMasterPasien : null,

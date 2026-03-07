@@ -1,8 +1,8 @@
 -- Database Schema untuk Medical Dashboard
 -- Kompatibel dengan MySQL / MariaDB
 
--- 1. Tabel Divisi (Induk)
-CREATE TABLE IF NOT EXISTS divisi (
+-- 1. Tabel Unit (Induk, menggantikan Divisi)
+CREATE TABLE IF NOT EXISTS unit (
     id VARCHAR(20) PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     deskripsi TEXT,
@@ -14,14 +14,14 @@ CREATE TABLE IF NOT EXISTS divisi (
 CREATE TABLE IF NOT EXISTS ruangan (
     id VARCHAR(20) PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
-    kelas ENUM('VVIP', 'VIP', 'Kelas 1', 'Kelas 2', 'Kelas 3', 'Intensif') NOT NULL,
+    kelas ENUM('Suite', 'VIP', 'Kelas 1', 'Kelas 2', 'Kelas 3', 'Intensif', 'Rawat Jalan', 'Perinatologi', 'Isolasi', 'Transit', 'Lainnya') NOT NULL,
     kapasitas INT NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 3. Tabel Pasien (Induk)
--- Menggunakan format rekam medis XX-XX-XX-XX
+-- Menggunakan format rekam medis bebas (sebelumnya XX-XX-XX-XX)
 CREATE TABLE IF NOT EXISTS pasien (
     id VARCHAR(15) PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
@@ -29,32 +29,29 @@ CREATE TABLE IF NOT EXISTS pasien (
     jk ENUM('Laki-laki', 'Perempuan') NOT NULL,
     status_pernikahan VARCHAR(50),
     title VARCHAR(10),
-    is_doctor BOOLEAN DEFAULT FALSE,
     alamat TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-
--- 4. Tabel Dokumen (Relasi dengan Divisi)
+-- 4. Tabel Dokumen (Relasi dengan Unit)
 CREATE TABLE IF NOT EXISTS dokumen (
     id VARCHAR(20) PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
-    divisi_id VARCHAR(20) NOT NULL,
+    unit_id VARCHAR(20) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_dokumen_divisi FOREIGN KEY (divisi_id) REFERENCES divisi(id) ON DELETE CASCADE ON UPDATE CASCADE
+    CONSTRAINT fk_dokumen_unit FOREIGN KEY (unit_id) REFERENCES unit(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-
--- 5. Tabel Dokter (Relasi dengan Divisi dan Pasien)
--- Menggunakan id sebagai Nomor RM yang merujuk pada tabel pasien
+-- 5. Tabel Dokter (Relasi dengan Unit)
+-- Independen dari tabel Pasien
 CREATE TABLE IF NOT EXISTS dokter (
     id VARCHAR(15) PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
     spesialis VARCHAR(100) NOT NULL,
-    divisi_id VARCHAR(20) NOT NULL,
+    unit_id VARCHAR(20) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_dokter_divisi FOREIGN KEY (divisi_id) REFERENCES divisi(id) ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT fk_dokter_pasien FOREIGN KEY (id) REFERENCES pasien(id) ON DELETE CASCADE ON UPDATE CASCADE
+    CONSTRAINT fk_dokter_unit FOREIGN KEY (unit_id) REFERENCES unit(id) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

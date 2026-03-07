@@ -16,17 +16,13 @@
         <form class="master-form" id="formDokter" data-tipe="dokter">
             <div class="form-grid">
                 <div class="form-group">
-                    <label for="dokterId" class="form-label required">Pilih Pasien (Calon Dokter)</label>
-                    <input list="pasienList" type="text" id="dokterId" name="id" class="form-control"
-                        placeholder="Cari No RM / Nama Pasien..." required autocomplete="off">
-                    <datalist id="pasienList">
-                        <!-- Populated by JS -->
-                    </datalist>
+                    <label for="dokterId" class="form-label required">Nomor Induk Dokter (NID)</label>
+                    <input type="text" id="dokterId" name="id" class="form-control"
+                        placeholder="Masukkan NID Dokter..." required autocomplete="off">
                 </div>
                 <div class="form-group">
-                    <label for="dokterName" class="form-label">Nama Terpilih</label>
-                    <input type="text" id="dokterName" class="form-control" placeholder="Akan terisi otomatis" readonly
-                        style="background-color: var(--gray-100);">
+                    <label for="dokterName" class="form-label required">Nama Dokter</label>
+                    <input type="text" id="dokterName" name="name" class="form-control" placeholder="Masukkan Nama Dokter beserta gelar..." required>
                 </div>
             </div>
             <div class="form-grid">
@@ -45,11 +41,11 @@
                     </datalist>
                 </div>
                 <div class="form-group" style="margin-bottom: 1.5rem;">
-                    <label for="dokterDivisiName" class="form-label required">Divisi Utama</label>
-                    <input list="divisiList" type="text" id="dokterDivisiName" class="form-control"
-                        placeholder="Ketik atau pilih nama divisi..." required autocomplete="off">
-                    <input type="hidden" id="dokterDivisi" name="divisi_id">
-                    <datalist id="divisiList">
+                    <label for="dokterUnitName" class="form-label required">Unit Utama</label>
+                    <input list="unitList" type="text" id="dokterUnitName" class="form-control"
+                        placeholder="Ketik atau pilih nama unit..." required autocomplete="off">
+                    <input type="hidden" id="dokterUnit" name="unit_id">
+                    <datalist id="unitList">
                         <!-- Populated from masterData.js -->
                     </datalist>
                 </div>
@@ -65,6 +61,18 @@
     <div class="data-section card">
         <div class="section-header">
             <h2>Daftar Dokter / Tenaga Medis</h2>
+            <div class="table-actions">
+                <button type="button" class="btn btn-outline is-small" onclick="downloadTemplateDokter()">
+                    <i class="ph ph-file-xls"></i> Template Excel
+                </button>
+                <button type="button" class="btn btn-primary is-small" id="btnImportDokterClick">
+                    <i class="ph ph-import"></i> Import Excel
+                </button>
+                <button type="button" class="btn btn-primary is-small" onclick="exportDokterToExcel()">
+                    <i class="ph ph-export"></i> Export Excel
+                </button>
+                <input type="file" id="importDokterExcel" accept=".xlsx, .xls" style="display: none;">
+            </div>
         </div>
         <div class="table-container">
             <table class="data-table">
@@ -74,7 +82,7 @@
                         <th width="15%">No RM (User ID)</th>
                         <th width="30%">Nama Dokter</th>
                         <th width="20%">Spesialisasi</th>
-                        <th width="15%">Divisi</th>
+                        <th width="15%">Unit</th>
                         <th width="15%">Aksi</th>
                     </tr>
                 </thead>

@@ -1,0 +1,76 @@
+<!-- VIEW: Master Unit -->
+<section id="view-master-unit" class="view-section active">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Master Data: Unit</h1>
+            <p class="page-subtitle">Kelola daftar unit operasional dan medis di rumah sakit.</p>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <div class="form-header">
+            <h3>Tambah Unit Baru</h3>
+            <p>Masukkan informasi unit ke dalam sistem.</p>
+        </div>
+
+        <form class="master-form" id="formUnit" data-tipe="unit">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="unitId" class="form-label required">Kode Unit</label>
+                    <input type="text" id="unitId" name="id" class="form-control" placeholder="Contoh: UNT-006"
+                        required>
+                </div>
+                <div class="form-group">
+                    <label for="unitName" class="form-label required">Nama Unit</label>
+                    <input type="text" id="unitName" name="name" class="form-control"
+                        placeholder="Contoh: Unit Gawat Darurat" required>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 1.5rem;">
+                <label for="unitDesc" class="form-label">Deskripsi</label>
+                <textarea id="unitDesc" name="deskripsi" class="form-control"
+                    placeholder="Penjelasan singkat mengenai fungsi unit..."></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="reset" class="btn btn-outline">Batal</button>
+                <button type="submit" class="btn btn-primary"><i class="ph ph-floppy-disk"></i> Simpan
+                    Data</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="data-section card">
+        <div class="section-header">
+            <h2>Daftar Unit Terdaftar</h2>
+            <div class="table-actions">
+                <button type="button" class="btn btn-outline is-small" onclick="downloadTemplateUnit()">
+                    <i class="ph ph-file-xls"></i> Template Excel
+                </button>
+                <button type="button" class="btn btn-primary is-small" id="btnImportUnitClick">
+                    <i class="ph ph-import"></i> Import Excel
+                </button>
+                <button type="button" class="btn btn-primary is-small" onclick="exportUnitToExcel()">
+                    <i class="ph ph-export"></i> Export Excel
+                </button>
+                <input type="file" id="importUnitExcel" accept=".xlsx, .xls" style="display: none;">
+            </div>
+        </div>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th width="5%">No</th>
+                        <th width="15%">Kode Unit</th>
+                        <th width="25%">Nama Unit</th>
+                        <th width="40%">Deskripsi Singkat</th>
+                        <th width="15%">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBodyUnit">
+                    <!-- Data injected via masterData.js -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
