@@ -85,15 +85,21 @@
                 <input type="file" id="importPasienExcel" accept=".xlsx, .xls" style="display: none;">
             </div>
         </div>
+        <div class="table-controls">
+            <div class="table-search">
+                <i class="ph ph-magnifying-glass"></i>
+                <input type="text" id="searchPasien" placeholder="Cari pasien (No RM, Nama, Kelamin)...">
+            </div>
+        </div>
         <div class="table-container">
             <table class="data-table">
                 <thead>
                     <tr>
                         <th width="5%">No</th>
-                        <th width="15%">No. RM</th>
-                        <th width="30%">Nama Pasien</th>
-                        <th width="15%">L/P</th>
-                        <th width="20%">Tgl Lahir / Usia</th>
+                        <th width="15%" class="sortable" data-sort="id">No. RM</th>
+                        <th width="30%" class="sortable" data-sort="name">Nama Pasien</th>
+                        <th width="15%" class="sortable" data-sort="jk">L/P</th>
+                        <th width="20%" class="sortable" data-sort="tgl_lahir">Tgl Lahir / Usia</th>
                         <th width="15%">Aksi</th>
                     </tr>
                 </thead>
@@ -102,5 +108,6 @@
                 </tbody>
             </table>
         </div>
+        <div id="paginationPasien" class="pagination-container"></div>
     </div>
 </section>

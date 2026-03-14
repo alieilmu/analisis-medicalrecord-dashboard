@@ -23,7 +23,7 @@ $data = json_decode(file_get_contents("php://input"));
 switch ($method) {
     case 'GET':
         if (isset($_GET['id'])) {
-            $stmt = $conn->prepare("SELECT d.id, d.name, d.spesialis, d.unit_id, unit.name as unit_name, d.created_at FROM dokter d LEFT JOIN unit unit ON d.unit_id = unit.id WHERE d.id = :id");
+            $stmt = $conn->prepare("SELECT d.id, d.name, d.spesialis, d.created_at FROM dokter d WHERE d.id = :id");
             $stmt->bindParam(':id', $_GET['id']);
             $stmt->execute();
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -35,7 +35,7 @@ switch ($method) {
             }
         }
         else {
-            $stmt = $conn->prepare("SELECT d.id, d.name, d.spesialis, d.unit_id, unit.name as unit_name, d.created_at FROM dokter d LEFT JOIN unit unit ON d.unit_id = unit.id ORDER BY d.created_at DESC");
+            $stmt = $conn->prepare("SELECT d.id, d.name, d.spesialis, d.created_at FROM dokter d ORDER BY d.created_at DESC");
             $stmt->execute();
             $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
             echo json_encode($result);
@@ -43,13 +43,12 @@ switch ($method) {
         break;
 
     case 'POST':
-        if (!empty($data->id) && !empty($data->name) && !empty($data->spesialis) && !empty($data->unit_id)) {
+        if (!empty($data->id) && !empty($data->name) && !empty($data->spesialis)) {
             try {
-                $stmt = $conn->prepare("INSERT INTO dokter (id, name, spesialis, unit_id) VALUES (:id, :name, :spesialis, :unit_id)");
+                $stmt = $conn->prepare("INSERT INTO dokter (id, name, spesialis) VALUES (:id, :name, :spesialis)");
                 $stmt->bindParam(':id', $data->id);
                 $stmt->bindParam(':name', $data->name);
                 $stmt->bindParam(':spesialis', $data->spesialis);
-                $stmt->bindParam(':unit_id', $data->unit_id);
 
                 if ($stmt->execute()) {
                     http_response_code(201);
@@ -65,18 +64,17 @@ switch ($method) {
         }
         else {
             http_response_code(400);
-            echo json_encode(["message" => "Incomplete data. ID, name, spesialis, and unit_id are required."]);
+            echo json_encode(["message" => "Incomplete data. ID, name, and spesialis are required."]);
         }
         break;
 
     case 'PUT':
-        if (!empty($data->id) && !empty($data->name) && !empty($data->spesialis) && !empty($data->unit_id)) {
+        if (!empty($data->id) && !empty($data->name) && !empty($data->spesialis)) {
             try {
-                $stmt = $conn->prepare("UPDATE dokter SET name = :name, spesialis = :spesialis, unit_id = :unit_id WHERE id = :id");
+                $stmt = $conn->prepare("UPDATE dokter SET name = :name, spesialis = :spesialis WHERE id = :id");
                 $stmt->bindParam(':id', $data->id);
                 $stmt->bindParam(':name', $data->name);
                 $stmt->bindParam(':spesialis', $data->spesialis);
-                $stmt->bindParam(':unit_id', $data->unit_id);
 
                 if ($stmt->execute()) {
                     http_response_code(200);

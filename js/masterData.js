@@ -6,6 +6,193 @@
 
 const API_BASE_URL = 'api';
 
+// --- DataTableManager ---
+class DataTableManager {
+    constructor(config) {
+        this.data = config.data || [];
+        this.filteredData = [...this.data];
+        this.columns = config.columns || [];
+        this.rowsPerPage = config.rowsPerPage || 10;
+        this.currentPage = 1;
+        this.sortColumn = null;
+        this.sortDirection = 'asc';
+        this.renderRow = config.renderRow;
+
+        this.tbodyId = config.tbodyId;
+        this.searchInputId = config.searchInputId;
+        this.paginationContainerId = config.paginationContainerId;
+
+        this.init();
+    }
+
+    init() {
+        this.setupSearch();
+        this.setupSorting();
+        this.render();
+    }
+
+    setupSearch() {
+        if (!this.searchInputId) return;
+        const searchInput = document.getElementById(this.searchInputId);
+        // Remove existing listener to prevent duplicates if re-initialized
+        const newSearchInput = searchInput.cloneNode(true);
+        searchInput.parentNode.replaceChild(newSearchInput, searchInput);
+
+        newSearchInput.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            this.filteredData = this.data.filter(item => {
+                return this.columns.some(col => {
+                    return String(item[col] || '').toLowerCase().includes(term);
+                });
+            });
+            this.currentPage = 1;
+            this.render();
+        });
+    }
+
+    setupSorting() {
+        const tbody = document.getElementById(this.tbodyId);
+        if (!tbody) return;
+        const table = tbody.closest('table');
+        if (!table) return;
+
+        const headers = table.querySelectorAll('th.sortable');
+        headers.forEach(th => {
+            // Remove lingering event listener via clone if necessary, but since headers might not be recreated it's tricky.
+            // Better to rely on just adding one, assuming init is called once per page load or we replace headers.
+            // We can replace the thead to be safe, but simple way is to clone the 'th'.
+            const newTh = th.cloneNode(true);
+            th.parentNode.replaceChild(newTh, th);
+
+            newTh.addEventListener('click', () => {
+                const col = newTh.dataset.sort;
+                if (!col) return;
+
+                if (this.sortColumn === col) {
+                    this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+                } else {
+                    this.sortColumn = col;
+                    this.sortDirection = 'asc';
+                }
+
+                // Update UI classes
+                table.querySelectorAll('th.sortable').forEach(h => h.classList.remove('asc', 'desc'));
+                newTh.classList.add(this.sortDirection);
+
+                this.sortData();
+                this.render();
+            });
+        });
+    }
+
+    sortData() {
+        if (!this.sortColumn) return;
+
+        this.filteredData.sort((a, b) => {
+            let valA = a[this.sortColumn];
+            let valB = b[this.sortColumn];
+
+            if (!isNaN(valA) && !isNaN(valB)) {
+                valA = Number(valA);
+                valB = Number(valB);
+            } else {
+                valA = String(valA || '').toLowerCase();
+                valB = String(valB || '').toLowerCase();
+            }
+
+            if (valA < valB) return this.sortDirection === 'asc' ? -1 : 1;
+            if (valA > valB) return this.sortDirection === 'asc' ? 1 : -1;
+            return 0;
+        });
+    }
+
+    render() {
+        const tbody = document.getElementById(this.tbodyId);
+        if (!tbody) return;
+
+        const startIdx = (this.currentPage - 1) * this.rowsPerPage;
+        const endIdx = startIdx + this.rowsPerPage;
+        const currentData = this.filteredData.slice(startIdx, endIdx);
+
+        if (currentData.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="10" style="text-align: center;">Tidak ada data</td></tr>`;
+        } else {
+            tbody.innerHTML = currentData.map((item, idx) => this.renderRow(item, startIdx + idx)).join('');
+        }
+
+        this.renderPagination();
+    }
+
+    renderPagination() {
+        if (!this.paginationContainerId) return;
+        const container = document.getElementById(this.paginationContainerId);
+        if (!container) return;
+
+        const totalPages = Math.ceil(this.filteredData.length / this.rowsPerPage);
+
+        if (totalPages <= 1) {
+            container.innerHTML = '';
+            return;
+        }
+
+        const startItem = (this.currentPage - 1) * this.rowsPerPage + 1;
+        const endItem = Math.min(this.currentPage * this.rowsPerPage, this.filteredData.length);
+        const totalItems = this.filteredData.length;
+
+        let paginationHtml = `
+            <div class="pagination">
+                <div class="page-info">
+                    Menampilkan ${startItem}-${endItem} dari ${totalItems} data
+                </div>
+                <div class="page-controls">
+                    <button class="btn btn-outline btn-page" ${this.currentPage === 1 ? 'disabled' : ''} onclick="window.changePage('${this.tbodyId}', -1)">
+                        <i class="ph ph-caret-left"></i>
+                    </button>
+        `;
+
+        let startPage = Math.max(1, this.currentPage - 2);
+        let endPage = Math.min(totalPages, startPage + 4);
+        if (endPage - startPage < 4) {
+            startPage = Math.max(1, endPage - 4);
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+            const activeClass = i === this.currentPage ? 'active' : '';
+            paginationHtml += `
+                    <button class="btn btn-outline btn-page ${activeClass}" onclick="window.goToPage('${this.tbodyId}', ${i})">${i}</button>
+            `;
+        }
+
+        paginationHtml += `
+                    <button class="btn btn-outline btn-page" ${this.currentPage === totalPages ? 'disabled' : ''} onclick="window.changePage('${this.tbodyId}', 1)">
+                        <i class="ph ph-caret-right"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+
+        container.innerHTML = paginationHtml;
+    }
+}
+
+window.dataTables = window.dataTables || {};
+
+window.changePage = function (tbodyId, delta) {
+    const table = window.dataTables[tbodyId];
+    if (table) {
+        table.currentPage += delta;
+        table.render();
+    }
+}
+
+window.goToPage = function (tbodyId, pageNum) {
+    const table = window.dataTables[tbodyId];
+    if (table) {
+        table.currentPage = pageNum;
+        table.render();
+    }
+}
+
 // --- Utility Functions ---
 
 function showToast(message, type = 'success') {
@@ -41,6 +228,21 @@ async function postData(endpoint, data) {
     }
 }
 
+async function editDataAPI(endpoint, data) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/${endpoint}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        return await response.json();
+    } catch (error) {
+        console.error('Edit error:', error);
+        throw error;
+    }
+}
+
 async function deleteDataAPI(endpoint, id) {
     try {
         const response = await fetch(`${API_BASE_URL}/${endpoint}`, {
@@ -71,11 +273,21 @@ function setupFormSubmission() {
             const tipeData = newForm.dataset.tipe;
             if (tipeData) {
                 const formData = new FormData(newForm);
-                const dataObj = Object.fromEntries(formData.entries());
+                let payload;
+
+                if (tipeData === 'dokumen') {
+                    payload = {
+                        id: formData.get('id'),
+                        name: formData.get('name'),
+                        unit_ids: Array.from(document.querySelectorAll('#dokumenUnitCheckboxes input:checked')).map(cb => cb.value)
+                    };
+                } else {
+                    payload = Object.fromEntries(formData.entries());
+                }
 
                 try {
-                    console.log(`[DEBUG] setupFormSubmission - Payload for ${tipeData}.php:`, dataObj);
-                    await postData(`${tipeData}.php`, dataObj);
+                    console.log(`[DEBUG] setupFormSubmission - Payload for ${tipeData}.php:`, payload);
+                    await postData(`${tipeData}.php`, payload);
                     showToast('Data berhasil disimpan!', 'success');
                     newForm.reset();
 
@@ -122,9 +334,178 @@ async function handleDelete(type, id) {
     }
 }
 
-function setupInputFormatting() {
-    // Note: The XX-XX-XX-XX ID formatting requirement was removed as per user request.
-    // Leaving this function empty to satisfy existing calls without breaking the app.
+/**
+ * initSearchableSelect
+ * Converts a standard <select> into a custom searchable dropdown.
+ * @param {string} selectId - The ID of the original select element.
+ * @param {string} placeholder - Placeholder text for the display.
+ */
+function initSearchableSelect(selectId, placeholder = 'Pilih...') {
+    const originalSelect = document.getElementById(selectId);
+    if (!originalSelect) return;
+
+    // Remove any existing searchable container if already initialized
+    const existingContainer = originalSelect.nextElementSibling;
+    if (existingContainer && existingContainer.classList.contains('searchable-select-container')) {
+        existingContainer.remove();
+    }
+
+    // Hide original select
+    originalSelect.style.display = 'none';
+
+    // Create custom container
+    const container = document.createElement('div');
+    container.className = 'searchable-select-container';
+
+    // Create display element
+    const display = document.createElement('div');
+    display.className = 'searchable-select-display';
+    display.innerHTML = `<span>${placeholder}</span><i class="ph ph-caret-down"></i>`;
+    container.appendChild(display);
+
+    // Create dropdown wrapper
+    const dropdown = document.createElement('div');
+    dropdown.className = 'searchable-select-dropdown';
+
+    // Create search input
+    const searchWrapper = document.createElement('div');
+    searchWrapper.className = 'searchable-select-search-wrapper';
+    const searchInput = document.createElement('input');
+    searchInput.type = 'text';
+    searchInput.placeholder = 'Cari...';
+    searchWrapper.appendChild(searchInput);
+    dropdown.appendChild(searchWrapper);
+
+    // Create options list
+    const optionsList = document.createElement('div');
+    optionsList.className = 'searchable-select-options';
+    dropdown.appendChild(optionsList);
+
+    container.appendChild(dropdown);
+    originalSelect.parentNode.insertBefore(container, originalSelect.nextSibling);
+
+    // Function to populate options
+    const updateOptions = (filter = '') => {
+        optionsList.innerHTML = '';
+        const options = Array.from(originalSelect.options).filter(opt => !opt.disabled);
+        const filtered = options.filter(opt => opt.text.toLowerCase().includes(filter.toLowerCase()));
+
+        if (filtered.length === 0) {
+            optionsList.innerHTML = `<div class="searchable-select-option no-results">Tidak ada hasil</div>`;
+            return;
+        }
+
+        filtered.forEach(opt => {
+            const optionDiv = document.createElement('div');
+            optionDiv.className = 'searchable-select-option';
+            if (opt.value === originalSelect.value) optionDiv.classList.add('selected');
+            optionDiv.textContent = opt.text;
+            optionDiv.dataset.value = opt.value;
+
+            optionDiv.onclick = (e) => {
+                e.stopPropagation();
+                if (originalSelect.multiple) {
+                    opt.selected = !opt.selected;
+                    syncTags();
+                } else {
+                    originalSelect.value = opt.value;
+                    display.querySelector('span').textContent = opt.text;
+                    container.classList.remove('active');
+                }
+                originalSelect.dispatchEvent(new Event('change'));
+                updateOptions(); // Refresh selected state
+            };
+
+            optionsList.appendChild(optionDiv);
+        });
+    };
+
+    // Re-sync tags if multiple
+    const syncTags = () => {
+        if (!originalSelect.multiple) return;
+        display.innerHTML = '';
+        display.classList.add('has-tags');
+        
+        const tagsWrapper = document.createElement('div');
+        tagsWrapper.className = 'searchable-select-tags';
+        
+        const selectedOptions = Array.from(originalSelect.selectedOptions);
+        if (selectedOptions.length === 0) {
+            display.innerHTML = `<span>${placeholder}</span><i class="ph ph-caret-down"></i>`;
+            display.classList.remove('has-tags');
+        } else {
+            selectedOptions.forEach(opt => {
+                const tag = document.createElement('div');
+                tag.className = 'searchable-select-tag';
+                tag.innerHTML = `
+                    <span>${opt.text}</span>
+                    <div class="searchable-select-tag-remove" data-value="${opt.value}">
+                        <i class="ph ph-x"></i>
+                    </div>
+                `;
+                tag.querySelector('.searchable-select-tag-remove').onclick = (e) => {
+                    e.stopPropagation();
+                    opt.selected = false;
+                    originalSelect.dispatchEvent(new Event('change'));
+                    syncTags();
+                    updateOptions();
+                };
+                tagsWrapper.appendChild(tag);
+            });
+            display.appendChild(tagsWrapper);
+            display.innerHTML += `<i class="ph ph-caret-down"></i>`;
+        }
+    };
+
+    // Initial population
+    updateOptions();
+    if (originalSelect.multiple) syncTags();
+
+    // Toggle dropdown
+    display.onclick = (e) => {
+        e.stopPropagation();
+        const isActive = container.classList.contains('active');
+        
+        // Close all other searchable dropdowns first
+        document.querySelectorAll('.searchable-select-container').forEach(c => c.classList.remove('active'));
+        
+        if (!isActive) {
+            container.classList.add('active');
+            searchInput.value = '';
+            updateOptions();
+            setTimeout(() => searchInput.focus(), 50);
+        }
+    };
+
+    // Filter logic
+    searchInput.oninput = (e) => {
+        updateOptions(e.target.value);
+    };
+
+    // Click outside to close
+    document.addEventListener('click', (e) => {
+        if (!container.contains(e.target)) {
+            container.classList.remove('active');
+        }
+    });
+
+    // Handle external changes to original select (e.g. data loading)
+    const observer = new MutationObserver(() => {
+        const selectedOption = originalSelect.options[originalSelect.selectedIndex];
+        if (selectedOption && !selectedOption.disabled) {
+            display.querySelector('span').textContent = selectedOption.text;
+        } else {
+            display.querySelector('span').textContent = placeholder;
+        }
+        updateOptions();
+    });
+    observer.observe(originalSelect, { childList: true, subtree: true });
+    
+    // Initial sync
+    const initialSelected = originalSelect.options[originalSelect.selectedIndex];
+    if (initialSelected && initialSelected.value !== "" && !initialSelected.disabled) {
+        display.querySelector('span').textContent = initialSelected.text;
+    }
 }
 
 function setupPasienAutoTitle() {
@@ -175,6 +556,211 @@ function setupPasienAutoTitle() {
     statusPernikahanInput.addEventListener('change', calculateTitle);
 }
 
+// --- Pop Up Edit Modal Logic ---
+
+function openEditModal(type, id) {
+    const tableKeys = {
+        'unit': 'tableBodyUnit',
+        'ruangan': 'tableBodyRuangan',
+        'dokumen': 'tableBodyDokumen',
+        'pasien': 'tableBodyPasien',
+        'dokter': 'tableBodyDokter'
+    };
+    const tbodyId = tableKeys[type];
+    const tableManager = window.dataTables[tbodyId];
+    if (!tableManager) {
+        showToast('Table manager not found.', 'error');
+        return;
+    }
+
+    const data = tableManager.data.find(d => String(d.id) === String(id));
+    if (!data) {
+        showToast('Data tidak ditemukan.', 'error');
+        return;
+    }
+
+    const modal = document.getElementById('globalEditModal');
+    const title = document.getElementById('editModalTitle');
+    const formContent = document.getElementById('editFormContent');
+    const typeInput = document.getElementById('editFormTipe');
+    const oldIdInput = document.getElementById('editFormOldId');
+
+    typeInput.value = type;
+    oldIdInput.value = id;
+    formContent.innerHTML = '';
+
+    const labels = {
+        'unit': {
+            title: 'Edit Unit', fields: [
+                { id: 'id', label: 'Kode Unit', type: 'text', required: true, readonly: true },
+                { id: 'name', label: 'Nama Unit', type: 'text', required: true },
+                { id: 'deskripsi', label: 'Deskripsi Singkat', type: 'text', required: false }
+            ]
+        },
+        'ruangan': {
+            title: 'Edit Ruang Ranap', fields: [
+                { id: 'id', label: 'Kode Ruangan', type: 'text', required: true, readonly: true },
+                { id: 'name', label: 'Nama Ruangan', type: 'text', required: true },
+                { id: 'kelas', label: 'Kelas Perawatan', type: 'select', required: true, options: ['Suite', 'VIP', 'Kelas 1', 'Kelas 2', 'Kelas 3', 'Intensif', 'Rawat Jalan', 'Perinatologi', 'Isolasi', 'Transit', 'Lainnya'] },
+                { id: 'kapasitas', label: 'Kapasitas Tempat Tidur', type: 'number', required: true }
+            ]
+        },
+        'dokumen': {
+            title: 'Edit Jenis Dokumen', fields: [
+                { id: 'id', label: 'Kode Dokumen', type: 'text', required: true, readonly: true },
+                { id: 'name', label: 'Nama Dokumen', type: 'text', required: true },
+                { id: 'unit_ids', label: 'Unit-Unit Terkait', type: 'checkbox-group', required: true }
+            ]
+        },
+        'pasien': {
+            title: 'Edit Pasien', fields: [
+                { id: 'id', label: 'No. Rekam Medis', type: 'text', required: true, readonly: true },
+                { id: 'name', label: 'Nama Pasien', type: 'text', required: true },
+                { id: 'tgl_lahir', label: 'Tanggal Lahir', type: 'date', required: true },
+                { id: 'jk', label: 'Jenis Kelamin', type: 'select', required: true, options: ['Laki-laki', 'Perempuan'] },
+                { id: 'status_pernikahan', label: 'Status Pernikahan', type: 'select', required: true, options: ['Belum Menikah', 'Sudah Menikah', 'Janda/Duda'] },
+                { id: 'title', label: 'Gelar/Title (Terisi Otomatis)', type: 'text', readonly: true },
+                { id: 'alamat', label: 'Alamat Lengkap', type: 'textarea' }
+            ]
+        },
+        'dokter': {
+            title: 'Edit Dokter', fields: [
+                { id: 'id', label: 'Nomor Induk Dokter (NID)', type: 'text', required: true, readonly: true },
+                { id: 'name', label: 'Nama Dokter', type: 'text', required: true },
+                {
+                    id: 'spesialis', label: 'Spesialisasi', type: 'select', required: true, options: [
+                        'Spesialis Anak', 'Spesialis Penyakit Dalam', 'Spesialis Obstetri & Ginekologi', 'Spesialis Saraf',
+                        'Spesialis Urologi', 'Spesialis Jantung dan Pembuluh Darah', 'Spesialis Telinga Hidung Tenggorok-Bedah Kepala Leher',
+                        'Spesialis Kedokteran Jiwa atau Psikiatri', 'Spesialis Dermato', 'Spesialis Mata', 'Spesialis Gizi Klinik',
+                        'Spesialis Radiologi', 'Spesialis Bedah', 'Spesialis Bedah Vaskuler', 'Spesialis Bedah Orthopaedi dan Traumatologi',
+                        'Subspesialis Bedah Digestif', 'Spesialis Bedah Saraf', 'Spesialis Bedah Onkologi', 'Spesialis Bedah Anak',
+                        'Spesialis Bedah Plastik', 'Spesialis Anestesiologi dan Terapi Intensif', 'Spesialis Kedokteran Fisik dan Rehabilitasi',
+                        'Spesialis Patologi Klinik', 'Spesialis Patologi Anatomi', 'MCU dan Okupasi', 'Spesialis Kedokteran Olahraga',
+                        'Gigi dan Mulut', 'Dokter Umum'
+                    ]
+                }
+            ]
+        }
+    };
+
+    const config = labels[type];
+    if (!config) return;
+
+    title.textContent = config.title;
+
+    let html = '<div class="form-grid">';
+    config.fields.forEach(field => {
+        const val = data[field.id] || '';
+        const reqStr = field.required ? 'required' : '';
+        const roStr = field.readonly ? 'readonly style="background-color: var(--gray-100);"' : '';
+
+        html += `<div class="form-group" style="${field.type === 'textarea' ? 'grid-column: 1 / -1;' : ''}">`;
+        html += `<label class="form-label ${field.required ? 'required' : ''}">${field.label}</label>`;
+
+        if (field.type === 'select') {
+            html += `<select id="edit_${field.id}" name="${field.id}" class="form-control" ${reqStr} ${roStr}>`;
+            field.options.forEach(opt => {
+                html += `<option value="${opt}" ${opt === val ? 'selected' : ''}>${opt}</option>`;
+            });
+            html += `</select>`;
+        } else if (field.type === 'checkbox-group') {
+            html += `<div id="edit_${field.id}_container" class="checkbox-grid-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.5rem; padding: 0.825rem; border: 1px solid var(--border-color); border-radius: var(--radius-md);">`;
+            html += `<p style="grid-column: 1/-1; color: var(--text-muted); font-size: 0.875rem;">Memuat unit...</p>`;
+            html += `</div>`;
+        } else if (field.type === 'textarea') {
+            html += `<textarea id="edit_${field.id}" name="${field.id}" class="form-control" ${reqStr} ${roStr}>${val}</textarea>`;
+        } else if (field.type === 'datalist') {
+            html += `<input list="${field.listId}" type="text" id="edit_${field.id}" name="${field.id}" value="${val}" class="form-control" ${reqStr} ${roStr} autocomplete="off">`;
+        } else {
+            html += `<input type="${field.type}" id="edit_${field.id}" name="${field.id}" value="${val}" class="form-control" ${reqStr} ${roStr}>`;
+        }
+        html += `</div>`;
+    });
+    html += '</div>';
+
+    formContent.innerHTML = html;
+
+    // Fetch units dynamically for Dokumen
+    if (type === 'dokumen') {
+        const fetchUnitsForEdit = async () => {
+            const container = document.getElementById('edit_unit_ids_container');
+            if (!container) return;
+
+            try {
+                const units = await fetchData('unit.php');
+                const selectedUnits = data.unit_ids || [];
+                
+                container.innerHTML = '';
+                units.forEach(u => {
+                    const checked = selectedUnits.includes(u.id) ? 'checked' : '';
+                    container.innerHTML += `
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.875rem;">
+                            <input type="checkbox" name="unit_ids[]" value="${u.id}" ${checked}>
+                            <span>${u.name}</span>
+                        </label>
+                    `;
+                });
+            } catch (e) { 
+                console.error('Error fetching units for edit', e);
+                container.innerHTML = '<p style="color: var(--danger);">Gagal memuat unit</p>';
+            }
+        };
+        fetchUnitsForEdit();
+    }
+
+    modal.classList.add('visible');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeEditModal() {
+    const modal = document.getElementById('globalEditModal');
+    if (modal) {
+        modal.classList.remove('visible');
+        document.body.style.overflow = '';
+    }
+}
+
+async function submitEditForm() {
+    const form = document.getElementById('editForm');
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+
+    const formData = new FormData(form);
+    let dataObj;
+    const type = formData.get('tipe');
+
+    if (type === 'dokumen') {
+        dataObj = {
+            id: formData.get('id'),
+            name: formData.get('name'),
+            unit_ids: Array.from(form.querySelectorAll('input[name="unit_ids[]"]:checked')).map(cb => cb.value)
+        };
+    } else {
+        dataObj = Object.fromEntries(formData.entries());
+        delete dataObj.tipe;
+        delete dataObj.old_id;
+    }
+
+    try {
+        await editDataAPI(`${type}.php`, dataObj);
+        showToast('Data berhasil diperbarui!', 'success');
+        closeEditModal();
+
+        const initFunctions = {
+            'unit': typeof initMasterUnit === 'function' ? initMasterUnit : null,
+            'ruangan': typeof initMasterRuangan === 'function' ? initMasterRuangan : null,
+            'dokumen': typeof initMasterDokumen === 'function' ? initMasterDokumen : null,
+            'pasien': typeof initMasterPasien === 'function' ? initMasterPasien : null,
+            'dokter': typeof initMasterDokter === 'function' ? initMasterDokter : null
+        };
+        if (initFunctions[type]) initFunctions[type]();
+    } catch (error) {
+        showToast('Gagal memperbarui data.', 'error');
+    }
+}
+
 // --- Specific Page Initializers ---
 
 async function initMasterUnit() {
@@ -185,12 +771,10 @@ async function initMasterUnit() {
     const inputImportUnitExcel = document.getElementById('importUnitExcel');
 
     if (btnImportUnitClick && inputImportUnitExcel) {
-        btnImportUnitClick.onclick = () => inputImportUnitExcel.click();
-        
-        // Remove previous event listener safely by replacing node
         const newFileInput = inputImportUnitExcel.cloneNode(true);
         inputImportUnitExcel.parentNode.replaceChild(newFileInput, inputImportUnitExcel);
-        
+
+        btnImportUnitClick.onclick = () => newFileInput.click();
         newFileInput.addEventListener('change', handleImportUnitExcel);
     }
 
@@ -207,36 +791,27 @@ async function initMasterUnit() {
         return;
     }
 
-    // Bind Excel Import Event Listener for Dokter
-    const btnImportDokterClick = document.getElementById('btnImportDokterClick');
-    const inputImportDokterExcel = document.getElementById('importDokterExcel');
-
-    if (btnImportDokterClick && inputImportDokterExcel) {
-        btnImportDokterClick.onclick = () => inputImportDokterExcel.click();
-        
-        // Remove previous event listener safely by replacing node
-        const newFileInput = inputImportDokterExcel.cloneNode(true);
-        inputImportDokterExcel.parentNode.replaceChild(newFileInput, inputImportDokterExcel);
-        
-        newFileInput.addEventListener('change', handleImportDokterExcel);
-    }
-
-    const rowsHtml = data.map((item, index) => `
-        <tr>
-            <td>${index + 1}</td>
-            <td class="font-medium">${item.id}</td>
-            <td class="font-semibold text-dark">${item.name}</td>
-            <td>${item.deskripsi || '-'}</td>
-            <td>
-                <div class="action-buttons">
-                    ${createActionButton('ph ph-pencil-simple')}
-                    ${createActionButton('ph ph-trash', 'danger', `handleDelete('unit', '${item.id}')`)}
-                </div>
-            </td>
-        </tr>
-    `).join('');
-
-    tbody.innerHTML = rowsHtml;
+    window.dataTables['tableBodyUnit'] = new DataTableManager({
+        data: data,
+        columns: ['id', 'name', 'deskripsi'],
+        tbodyId: 'tableBodyUnit',
+        searchInputId: 'searchUnit',
+        paginationContainerId: 'paginationUnit',
+        renderRow: (item, index) => `
+            <tr>
+                <td>${index + 1}</td>
+                <td class="font-medium">${item.id}</td>
+                <td class="font-semibold text-dark">${item.name}</td>
+                <td>${item.deskripsi || '-'}</td>
+                <td>
+                    <div class="action-buttons">
+                        ${createActionButton('ph ph-pencil-simple', '', `openEditModal('unit', '${item.id}')`)}
+                        ${createActionButton('ph ph-trash', 'danger', `handleDelete('unit', '${item.id}')`)}
+                    </div>
+                </td>
+            </tr>
+        `
+    });
 }
 
 async function initMasterRuangan() {
@@ -247,12 +822,10 @@ async function initMasterRuangan() {
     const inputImportRuanganExcel = document.getElementById('importRuanganExcel');
 
     if (btnImportRuanganClick && inputImportRuanganExcel) {
-        btnImportRuanganClick.onclick = () => inputImportRuanganExcel.click();
-        
-        // Remove previous event listener safely by replacing node
         const newFileInput = inputImportRuanganExcel.cloneNode(true);
         inputImportRuanganExcel.parentNode.replaceChild(newFileInput, inputImportRuanganExcel);
-        
+
+        btnImportRuanganClick.onclick = () => newFileInput.click();
         newFileInput.addEventListener('change', handleImportRuanganExcel);
     }
 
@@ -268,62 +841,63 @@ async function initMasterRuangan() {
         return;
     }
 
-    const rowsHtml = data.map((item, index) => {
-        let badgeClass = 'badge';
-        if (item.kelas.includes('VIP') || item.kelas.includes('Intensif')) badgeClass += ' badge-warning';
-        else if (item.kelas.includes('Kelas 1')) badgeClass += ' badge-success';
-        else badgeClass += ' tag';
+    window.dataTables['tableBodyRuangan'] = new DataTableManager({
+        data: data,
+        columns: ['id', 'name', 'kelas', 'kapasitas'],
+        tbodyId: 'tableBodyRuangan',
+        searchInputId: 'searchRuangan',
+        paginationContainerId: 'paginationRuangan',
+        renderRow: (item, index) => {
+            let badgeClass = 'badge';
+            if (item.kelas.includes('VIP') || item.kelas.includes('Intensif')) badgeClass += ' badge-warning';
+            else if (item.kelas.includes('Kelas 1')) badgeClass += ' badge-success';
+            else badgeClass += ' tag';
 
-        return `
-            <tr>
-                <td>${index + 1}</td>
-                <td class="font-medium">${item.id}</td>
-                <td class="font-semibold text-dark">${item.name}</td>
-                <td>${item.kapasitas} Orang</td>
-                <td><span class="${badgeClass}">${item.kelas}</span></td>
-                <td>
-                    <div class="action-buttons">
-                        ${createActionButton('ph ph-pencil-simple')}
-                        ${createActionButton('ph ph-trash', 'danger', `handleDelete('ruangan', '${item.id}')`)}
-                    </div>
-                </td>
-            </tr>
-        `;
-    }).join('');
-
-    tbody.innerHTML = rowsHtml;
+            return `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td class="font-medium">${item.id}</td>
+                    <td class="font-semibold text-dark">${item.name}</td>
+                    <td>${item.kapasitas} Orang</td>
+                    <td><span class="${badgeClass}">${item.kelas}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            ${createActionButton('ph ph-pencil-simple', '', `openEditModal('ruangan', '${item.id}')`)}
+                            ${createActionButton('ph ph-trash', 'danger', `handleDelete('ruangan', '${item.id}')`)}
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }
+    });
 }
 
 async function initMasterDokumen() {
     setupFormSubmission();
 
-    // 1. Populate the Select Dropdown for Unit
-    const selectUnit = document.getElementById('dokumenUnitId');
-    if (selectUnit) {
-        selectUnit.innerHTML = '<option value="" disabled selected>Memuat unit...</option>';
+    // 1. Populate the Checkboxes for Multi-Unit selection
+    const unitCheckboxes = document.getElementById('dokumenUnitCheckboxes');
+    if (unitCheckboxes) {
+        unitCheckboxes.innerHTML = '<p style="grid-column: 1/-1; color: var(--text-muted); font-size: 0.875rem;">Memuat unit...</p>';
         try {
             const unitData = await fetchData('unit.php');
-
-            // Clear and set default option
-            selectUnit.innerHTML = '';
-            const defaultOption = document.createElement('option');
-            defaultOption.value = "";
-            defaultOption.disabled = true;
-            defaultOption.selected = true;
-            defaultOption.textContent = "Pilih unit/unit tujuan...";
-            selectUnit.appendChild(defaultOption);
-
+            unitCheckboxes.innerHTML = '';
             if (Array.isArray(unitData) && unitData.length > 0) {
                 unitData.forEach(div => {
-                    const option = document.createElement('option');
-                    option.value = div.id;
-                    option.textContent = `${div.id} - ${div.name}`;
-                    selectUnit.appendChild(option);
+                    const label = document.createElement('label');
+                    label.style = "display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.875rem;";
+                    label.innerHTML = `
+                        <input type="checkbox" name="unit_ids[]" value="${div.id}">
+                        <span>${div.name}</span>
+                    `;
+                    unitCheckboxes.appendChild(label);
                 });
+            } else {
+                unitCheckboxes.innerHTML = '<p style="grid-column: 1/-1; color: var(--danger);">Gagal memuat unit</p>';
             }
         } catch (err) {
             console.error("Error fetching unit for dokumen:", err);
-            selectUnit.innerHTML = '<option value="" disabled selected>Gagal memuat unit</option>';
+            unitCheckboxes.innerHTML = '<p style="grid-column: 1/-1; color: var(--danger);">Gagal memuat unit</p>';
         }
     }
 
@@ -332,12 +906,10 @@ async function initMasterDokumen() {
     const inputImportExcel = document.getElementById('importDokumenExcel');
 
     if (btnImportClick && inputImportExcel) {
-        btnImportClick.onclick = () => inputImportExcel.click();
-        
-        // Remove previous event listener safely by replacing node
         const newFileInput = inputImportExcel.cloneNode(true);
         inputImportExcel.parentNode.replaceChild(newFileInput, inputImportExcel);
-        
+
+        btnImportClick.onclick = () => newFileInput.click();
         newFileInput.addEventListener('change', handleImportDokumenExcel);
     }
 
@@ -354,30 +926,53 @@ async function initMasterDokumen() {
         return;
     }
 
-    const rowsHtml = data.map((item, index) => {
-        return `
-            <tr>
-                <td>${index + 1}</td>
-                <td class="font-medium">${item.id}</td>
-                <td class="font-semibold text-dark">${item.name}</td>
-                <td><span class="tag tag-blue">${item.unit_id}</span> ${item.unit_name || '-'}</td>
-                <td>
-                    <div class="action-buttons">
-                        ${createActionButton('ph ph-pencil-simple')}
-                        ${createActionButton('ph ph-trash', 'danger', `handleDelete('dokumen', '${item.id}')`)}
-                    </div>
-                </td>
-            </tr>
-        `;
-    }).join('');
-
-    tbody.innerHTML = rowsHtml;
+    window.dataTables['tableBodyDokumen'] = new DataTableManager({
+        data: data,
+        columns: ['id', 'name', 'unit_id', 'unit_name'],
+        tbodyId: 'tableBodyDokumen',
+        searchInputId: 'searchDokumen',
+        paginationContainerId: 'paginationDokumen',
+        renderRow: (item, index) => {
+            return `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${item.id}</td>
+                    <td class="font-semibold text-dark">${item.name}</td>
+                    <td>
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+                            ${item.units && item.units.length > 0 
+                                ? item.units.map(u => `<span class="tag tag-blue" style="font-size: 0.7rem;">${u}</span>`).join('') 
+                                : '<span class="text-muted" style="font-size: 0.75rem;">- Tanpa Unit -</span>'}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            ${createActionButton('ph ph-pencil-simple', '', `openEditModal('dokumen', '${item.id}')`)}
+                            ${createActionButton('ph ph-trash', 'danger', `handleDelete('dokumen', '${item.id}')`)}
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }
+    });
 }
 
 async function initMasterPasien() {
     setupInputFormatting();
     setupFormSubmission();
     setupPasienAutoTitle();
+
+    // Bind Excel Import Event Listener for Pasien
+    const btnImportPasienClick = document.getElementById('btnImportPasienClick');
+    const inputImportPasienExcel = document.getElementById('importPasienExcel');
+
+    if (btnImportPasienClick && inputImportPasienExcel) {
+        const newFileInput = inputImportPasienExcel.cloneNode(true);
+        inputImportPasienExcel.parentNode.replaceChild(newFileInput, inputImportPasienExcel);
+
+        btnImportPasienClick.onclick = () => newFileInput.click();
+        newFileInput.addEventListener('change', handleImportPasienExcel);
+    }
 
     const tbody = document.getElementById('tableBodyPasien');
     if (!tbody) return;
@@ -391,76 +986,45 @@ async function initMasterPasien() {
         return;
     }
 
-    // Bind Excel Import Event Listener for Pasien
-    const btnImportPasienClick = document.getElementById('btnImportPasienClick');
-    const inputImportPasienExcel = document.getElementById('importPasienExcel');
-
-    if (btnImportPasienClick && inputImportPasienExcel) {
-        btnImportPasienClick.onclick = () => inputImportPasienExcel.click();
-        
-        // Remove previous event listener safely by replacing node
-        const newFileInput = inputImportPasienExcel.cloneNode(true);
-        inputImportPasienExcel.parentNode.replaceChild(newFileInput, inputImportPasienExcel);
-        
-        newFileInput.addEventListener('change', handleImportPasienExcel);
-    }
-
-    const rowsHtml = data.map((item, index) => `
-        <tr>
-            <td>${index + 1}</td>
-            <td class="font-medium format-rm-display">${item.id}</td>
-            <td class="font-semibold text-dark">${item.title ? item.title + '. ' : ''}${item.name}</td>
-            <td>${item.jk}</td>
-            <td>${item.tgl_lahir}</td>
-            <td>
-                <div class="action-buttons">
-                    ${createActionButton('ph ph-pencil-simple')}
-                    ${createActionButton('ph ph-trash', 'danger', `handleDelete('pasien', '${item.id}')`)}
-                </div>
-            </td>
-        </tr>
-    `).join('');
-
-    tbody.innerHTML = rowsHtml;
+    window.dataTables['tableBodyPasien'] = new DataTableManager({
+        data: data,
+        columns: ['id', 'name', 'jk', 'tgl_lahir'],
+        tbodyId: 'tableBodyPasien',
+        searchInputId: 'searchPasien',
+        paginationContainerId: 'paginationPasien',
+        renderRow: (item, index) => `
+            <tr>
+                <td>${index + 1}</td>
+                <td class="font-medium format-rm-display">${item.id}</td>
+                <td class="font-semibold text-dark">${item.title ? item.title + '. ' : ''}${item.name}</td>
+                <td>${item.jk}</td>
+                <td>${item.tgl_lahir}</td>
+                <td>
+                    <div class="action-buttons">
+                        ${createActionButton('ph ph-pencil-simple', '', `openEditModal('pasien', '${item.id}')`)}
+                        ${createActionButton('ph ph-trash', 'danger', `handleDelete('pasien', '${item.id}')`)}
+                    </div>
+                </td>
+            </tr>
+        `
+    });
 }
 
 async function initMasterDokter() {
     setupFormSubmission();
 
-    // Populate the Datalist for Unit
-    const listUnit = document.getElementById('unitList');
-    const inputUnitName = document.getElementById('dokterUnitName');
+    // Bind Excel Import Event Listener for Dokter
+    const btnImportDokterClick = document.getElementById('btnImportDokterClick');
+    const inputImportDokterExcel = document.getElementById('importDokterExcel');
 
-    if (listUnit && inputUnitName) {
-        listUnit.innerHTML = '';
-        try {
-            const unitData = await fetchData('unit.php');
-            if (Array.isArray(unitData) && unitData.length > 0) {
-                window.unitDictionary = {};
-                unitData.forEach(div => {
-                    const option = document.createElement('option');
-                    option.value = div.name;
-                    listUnit.appendChild(option);
-                    window.unitDictionary[div.name] = div.id;
-                });
-            }
+    if (btnImportDokterClick && inputImportDokterExcel) {
+        const newFileInput = inputImportDokterExcel.cloneNode(true);
+        inputImportDokterExcel.parentNode.replaceChild(newFileInput, inputImportDokterExcel);
 
-            // Sync Name with ID field
-            const hiddenUnitId = document.getElementById('dokterUnit');
-            inputUnitName.addEventListener('input', (e) => {
-                const searchName = e.target.value;
-                if (window.unitDictionary && window.unitDictionary[searchName]) {
-                    if (hiddenUnitId) hiddenUnitId.value = window.unitDictionary[searchName];
-                    inputUnitName.setCustomValidity(''); // Valid
-                } else {
-                    if (hiddenUnitId) hiddenUnitId.value = '';
-                    inputUnitName.setCustomValidity('Pilih Unit dari daftar yang tersedia.');
-                }
-            });
-        } catch (err) {
-            console.error("Error fetching unit:", err);
-        }
+        btnImportDokterClick.onclick = () => newFileInput.click();
+        newFileInput.addEventListener('change', handleImportDokterExcel);
     }
+
 
     const tbody = document.getElementById('tableBodyDokter');
     if (!tbody) return;
@@ -474,61 +1038,69 @@ async function initMasterDokter() {
         return;
     }
 
-    // Bind Excel Import Event Listener for Dokter
-    const btnImportDokterClick = document.getElementById('btnImportDokterClick');
-    const inputImportDokterExcel = document.getElementById('importDokterExcel');
-
-    if (btnImportDokterClick && inputImportDokterExcel) {
-        btnImportDokterClick.onclick = () => inputImportDokterExcel.click();
-        
-        // Remove previous event listener safely by replacing node
-        const newFileInput = inputImportDokterExcel.cloneNode(true);
-        inputImportDokterExcel.parentNode.replaceChild(newFileInput, inputImportDokterExcel);
-        
-        newFileInput.addEventListener('change', handleImportDokterExcel);
-    }
-
-    const rowsHtml = data.map((item, index) => {
-        return `
-            <tr>
-                <td>${index + 1}</td>
-                <td class="font-medium format-rm-display">${item.id}</td>
-                <td class="font-semibold text-dark">${item.title ? item.title + '. ' : ''}${item.name}</td>
-                <td>${item.spesialis}</td>
-                <td>${item.unit_name || '-'}</td>
-                <td>
-                    <div class="action-buttons">
-                        ${createActionButton('ph ph-pencil-simple')}
-                        ${createActionButton('ph ph-trash', 'danger', `handleDelete('dokter', '${item.id}')`)}
-                    </div>
-                </td>
-            </tr>
-        `;
-    }).join('');
-
-    tbody.innerHTML = rowsHtml;
+    window.dataTables['tableBodyDokter'] = new DataTableManager({
+        data: data,
+        columns: ['id', 'name', 'spesialis'],
+        tbodyId: 'tableBodyDokter',
+        searchInputId: 'searchDokter',
+        paginationContainerId: 'paginationDokter',
+        renderRow: (item, index) => {
+            return `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td class="font-medium format-rm-display">${item.id}</td>
+                    <td class="font-semibold text-dark">${item.title ? item.title + '. ' : ''}${item.name}</td>
+                    <td>${item.spesialis}</td>
+                    <td>
+                        <div class="action-buttons">
+                            ${createActionButton('ph ph-pencil-simple', '', `openEditModal('dokter', '${item.id}')`)}
+                            ${createActionButton('ph ph-trash', 'danger', `handleDelete('dokter', '${item.id}')`)}
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }
+    });
 }
 
 // --- Excel Import/Export Functions for Dokumen ---
-function downloadTemplateDokumen() {
+async function downloadTemplateDokumen() {
     if (typeof XLSX === 'undefined') {
         showToast('Library Excel (SheetJS) belum dimuat.', 'error');
         return;
     }
-    const templateData = [
-        ['Kode Dokumen', 'Nama Dokumen', 'ID Unit Terkait'],
-        ['DOK-001', 'Resume Medis', 'DIV-01'],
-        ['DOK-002', 'Laporan Operasi', 'DIV-02']
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(templateData);
-    
-    // Auto-adjust column widths
-    const colWidths = [{ wch: 20 }, { wch: 30 }, { wch: 25 }];
-    ws['!cols'] = colWidths;
 
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Template Dokumen");
-    XLSX.writeFile(wb, "Template_Dokumen.xlsx");
+    try {
+        // Sheet 1: Template Data
+        const templateData = [
+            ['Kode Dokumen', 'Nama Dokumen', 'ID Unit Terkait (Pisahkan dengan koma jika > 1)'],
+            ['DOK-001', 'Resume Medis', 'DIV-01'],
+            ['DOK-002', 'Laporan Operasi', 'DIV-02, DIV-03']
+        ];
+        const wsTemplate = XLSX.utils.aoa_to_sheet(templateData);
+        wsTemplate['!cols'] = [{ wch: 15 }, { wch: 30 }, { wch: 40 }];
+
+        // Sheet 2: Unit Reference List
+        const unitData = await fetchData('unit.php');
+        const referenceData = [['ID Unit', 'Nama Unit']];
+        if (Array.isArray(unitData)) {
+            unitData.forEach(u => referenceData.push([u.id, u.name]));
+        } else {
+            referenceData.push(['Gagal memuat data unit', '']);
+        }
+        const wsReference = XLSX.utils.aoa_to_sheet(referenceData);
+        wsReference['!cols'] = [{ wch: 20 }, { wch: 35 }];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, wsTemplate, "Template Dokumen");
+        XLSX.utils.book_append_sheet(wb, wsReference, "Daftar Unit Reference");
+        
+        XLSX.writeFile(wb, "Template_Master_Dokumen_MultiUnit.xlsx");
+        showToast('Template berhasil diunduh.', 'success');
+    } catch (err) {
+        console.error("Gagal membuat template:", err);
+        showToast('Gagal memproses pembuatan template.', 'error');
+    }
 }
 
 async function exportDokumenToExcel() {
@@ -547,12 +1119,12 @@ async function exportDokumenToExcel() {
             'No': index + 1,
             'Kode Dokumen': item.id,
             'Nama Dokumen': item.name,
-            'ID Unit Terkait': item.unit_id,
-            'Nama Unit': item.unit_name || '-'
+            'ID Unit Terkait': Array.isArray(item.unit_ids) ? item.unit_ids.join(', ') : (item.unit_id || '-'),
+            'Nama Unit': Array.isArray(item.units) ? item.units.join(', ') : (item.unit_name || '-')
         }));
 
         const ws = XLSX.utils.json_to_sheet(exportData);
-        
+
         // Auto-adjust column widths
         const colWidths = [{ wch: 5 }, { wch: 20 }, { wch: 30 }, { wch: 25 }, { wch: 30 }];
         ws['!cols'] = colWidths;
@@ -581,7 +1153,7 @@ async function handleImportDokumenExcel(e) {
         showToast('Library Excel (SheetJS) belum dimuat.', 'error');
         return;
     }
-    
+
     const file = e.target.files[0];
     if (!file) return;
 
@@ -589,16 +1161,16 @@ async function handleImportDokumenExcel(e) {
     console.log(`Membaca file excel: ${file.name}`);
 
     const reader = new FileReader();
-    reader.onload = async function(event) {
+    reader.onload = async function (event) {
         try {
             const data = new Uint8Array(event.target.result);
-            const workbook = XLSX.read(data, {type: 'array'});
+            const workbook = XLSX.read(data, { type: 'array' });
             const firstSheetName = workbook.SheetNames[0];
             const worksheet = workbook.Sheets[firstSheetName];
-            
+
             // Convert to json, reading array of arrays structure
-            const json = XLSX.utils.sheet_to_json(worksheet, {header: 1});
-            
+            const json = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
             if (json.length <= 1) {
                 showToast('File Excel kosong atau tidak sesuai.', 'error');
                 return;
@@ -615,10 +1187,10 @@ async function handleImportDokumenExcel(e) {
                 const payload = {
                     id: String(row[0] || '').trim(),
                     name: String(row[1] || '').trim(),
-                    unit_id: String(row[2] || '').trim()
+                    unit_ids: String(row[2] || '').split(',').map(u => u.trim()).filter(u => u !== "")
                 };
 
-                if (!payload.id || !payload.name || !payload.unit_id) {
+                if (!payload.id || !payload.name) {
                     failureCount++;
                     continue;
                 }
@@ -633,7 +1205,7 @@ async function handleImportDokumenExcel(e) {
             }
 
             showToast(`Import Selesai: ${successCount} berhasil, ${failureCount} gagal`, successCount > 0 ? 'success' : 'error');
-            
+
             // Reload the table data
             if (typeof initMasterDokumen === 'function') {
                 initMasterDokumen();
@@ -647,7 +1219,7 @@ async function handleImportDokumenExcel(e) {
             document.getElementById('importDokumenExcel').value = '';
         }
     };
-    
+
     reader.readAsArrayBuffer(file);
 }
 
@@ -663,7 +1235,7 @@ function downloadTemplateUnit() {
         ['UNT-002', 'Rawat Jalan', 'Pelayanan poliklinik']
     ];
     const ws = XLSX.utils.aoa_to_sheet(templateData);
-    
+
     // Auto-adjust column widths
     const colWidths = [{ wch: 20 }, { wch: 30 }, { wch: 50 }];
     ws['!cols'] = colWidths;
@@ -693,14 +1265,14 @@ async function exportUnitToExcel() {
         }));
 
         const ws = XLSX.utils.json_to_sheet(exportData);
-        
+
         // Auto-adjust column widths
         const colWidths = [{ wch: 5 }, { wch: 20 }, { wch: 30 }, { wch: 50 }];
         ws['!cols'] = colWidths;
 
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Data Unit");
-        
+
         // Generate timestamp
         const now = new Date();
         const year = now.getFullYear();
@@ -722,22 +1294,22 @@ async function handleImportUnitExcel(e) {
         showToast('Library Excel (SheetJS) belum dimuat.', 'error');
         return;
     }
-    
+
     const file = e.target.files[0];
     if (!file) return;
 
     console.log(`Membaca file excel: ${file.name}`);
 
     const reader = new FileReader();
-    reader.onload = async function(event) {
+    reader.onload = async function (event) {
         try {
             const data = new Uint8Array(event.target.result);
-            const workbook = XLSX.read(data, {type: 'array'});
+            const workbook = XLSX.read(data, { type: 'array' });
             const firstSheetName = workbook.SheetNames[0];
             const worksheet = workbook.Sheets[firstSheetName];
-            
-            const json = XLSX.utils.sheet_to_json(worksheet, {header: 1});
-            
+
+            const json = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
             if (json.length <= 1) {
                 showToast('File Excel kosong atau tidak sesuai.', 'error');
                 return;
@@ -771,7 +1343,7 @@ async function handleImportUnitExcel(e) {
             }
 
             showToast(`Import Selesai: ${successCount} berhasil, ${failureCount} gagal`, successCount > 0 ? 'success' : 'error');
-            
+
             if (typeof initMasterUnit === 'function') {
                 initMasterUnit();
             }
@@ -783,32 +1355,30 @@ async function handleImportUnitExcel(e) {
             document.getElementById('importUnitExcel').value = '';
         }
     };
-    
+
     reader.readAsArrayBuffer(file);
 }
 
-// --- Excel Import/Export Functions for Ruangan ---
+/// --- Excel Import/Export Functions for Ruang Ranap ---
 function downloadTemplateRuangan() {
     if (typeof XLSX === 'undefined') {
         showToast('Library Excel (SheetJS) belum dimuat.', 'error');
         return;
     }
     const templateData = [
-        ['Kode Ruangan', 'Nama Ruangan', 'Kelas', 'Kapasitas'],
-        ['RU-001', 'Mawar 1', 'Kelas 1', 2],
-        ['RU-002', 'Tulip Suite', 'Suite', 1],
-        ['RU-003', 'IGD Transit', 'Transit', 4],
-        ['RU-004', 'NICU Bayi', 'Perinatologi', 2]
+        ['Kode Ruang Ranap', 'Nama Ruang Ranap', 'Kelas', 'Kapasitas'],
+        ['RU-001', 'Melati VIP', 'VIP', 1],
+        ['RU-002', 'Mawar 1', 'Kelas 1', 2]
     ];
     const ws = XLSX.utils.aoa_to_sheet(templateData);
-    
+
     // Auto-adjust column widths
-    const colWidths = [{ wch: 15 }, { wch: 25 }, { wch: 15 }, { wch: 10 }];
+    const colWidths = [{ wch: 20 }, { wch: 30 }, { wch: 20 }, { wch: 15 }];
     ws['!cols'] = colWidths;
 
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Template Ruangan");
-    XLSX.writeFile(wb, "Template_Ruangan.xlsx");
+    XLSX.utils.book_append_sheet(wb, ws, "Template Ruang Ranap");
+    XLSX.writeFile(wb, "Template_Ruang_Ranap.xlsx");
 }
 
 async function exportRuanganToExcel() {
@@ -819,27 +1389,27 @@ async function exportRuanganToExcel() {
     try {
         const data = await fetchData('ruangan.php');
         if (!Array.isArray(data) || data.length === 0) {
-            showToast('Tidak ada data ruangan untuk diekspor.', 'error');
+            showToast('Tidak ada data ruang ranap untuk diekspor.', 'error');
             return;
         }
 
         const exportData = data.map((item, index) => ({
             'No': index + 1,
-            'Kode Ruangan': item.id,
-            'Nama Ruangan': item.name,
+            'Kode Ruang Ranap': item.id,
+            'Nama Ruang Ranap': item.name,
             'Kelas': item.kelas,
             'Kapasitas': parseInt(item.kapasitas, 10)
         }));
 
         const ws = XLSX.utils.json_to_sheet(exportData);
-        
+
         // Auto-adjust column widths
         const colWidths = [{ wch: 5 }, { wch: 20 }, { wch: 30 }, { wch: 20 }, { wch: 15 }];
         ws['!cols'] = colWidths;
 
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Data Ruangan");
-        
+        XLSX.utils.book_append_sheet(wb, ws, "Data Ruang Ranap");
+
         // Generate timestamp
         const now = new Date();
         const year = now.getFullYear();
@@ -850,7 +1420,7 @@ async function exportRuanganToExcel() {
         const seconds = String(now.getSeconds()).padStart(2, '0');
         const timestamp = `${year}${month}${day}_${hours}${minutes}${seconds}`;
 
-        XLSX.writeFile(wb, `Data_Ruangan_${timestamp}.xlsx`);
+        XLSX.writeFile(wb, `Data_Ruang_Ranap_${timestamp}.xlsx`);
     } catch (error) {
         showToast('Gagal mengekspor data.', 'error');
     }
@@ -861,22 +1431,22 @@ async function handleImportRuanganExcel(e) {
         showToast('Library Excel (SheetJS) belum dimuat.', 'error');
         return;
     }
-    
+
     const file = e.target.files[0];
     if (!file) return;
 
     console.log(`Membaca file excel: ${file.name}`);
 
     const reader = new FileReader();
-    reader.onload = async function(event) {
+    reader.onload = async function (event) {
         try {
             const data = new Uint8Array(event.target.result);
-            const workbook = XLSX.read(data, {type: 'array'});
+            const workbook = XLSX.read(data, { type: 'array' });
             const firstSheetName = workbook.SheetNames[0];
             const worksheet = workbook.Sheets[firstSheetName];
-            
-            const json = XLSX.utils.sheet_to_json(worksheet, {header: 1});
-            
+
+            const json = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
             if (json.length <= 1) {
                 showToast('File Excel kosong atau tidak sesuai.', 'error');
                 return;
@@ -912,7 +1482,7 @@ async function handleImportRuanganExcel(e) {
             }
 
             showToast(`Import Selesai: ${successCount} berhasil, ${failureCount} gagal`, successCount > 0 ? 'success' : 'error');
-            
+
             if (typeof initMasterRuangan === 'function') {
                 initMasterRuangan();
             }
@@ -924,7 +1494,7 @@ async function handleImportRuanganExcel(e) {
             document.getElementById('importRuanganExcel').value = '';
         }
     };
-    
+
     reader.readAsArrayBuffer(file);
 }
 
@@ -935,14 +1505,14 @@ function downloadTemplateDokter() {
         return;
     }
     const templateData = [
-        ['Nomor RM', 'Nama Dokter', 'Spesialisasi', 'Kode Unit'],
-        ['DR-001', 'Dr. Budi Santoso', 'Spesialis Anak', 'UNT-001'],
-        ['DR-002', 'Dr. Siti Aminah', 'Spesialis Penyakit Dalam', 'UNT-002']
+        ['Nomor RM', 'Nama Dokter', 'Spesialisasi'],
+        ['DR-001', 'Dr. Budi Santoso', 'Spesialis Anak'],
+        ['DR-002', 'Dr. Siti Aminah', 'Spesialis Penyakit Dalam']
     ];
     const ws = XLSX.utils.aoa_to_sheet(templateData);
-    
+
     // Auto-adjust column widths
-    const colWidths = [{ wch: 15 }, { wch: 30 }, { wch: 25 }, { wch: 15 }];
+    const colWidths = [{ wch: 15 }, { wch: 30 }, { wch: 35 }];
     ws['!cols'] = colWidths;
 
     const wb = XLSX.utils.book_new();
@@ -966,19 +1536,18 @@ async function exportDokterToExcel() {
             'No': index + 1,
             'Nomor RM': item.id,
             'Nama Dokter': item.name,
-            'Spesialisasi': item.spesialis,
-            'Kode Unit': item.unit_id || '-'
+            'Spesialisasi': item.spesialis
         }));
 
         const ws = XLSX.utils.json_to_sheet(exportData);
-        
+
         // Auto-adjust column widths
-        const colWidths = [{ wch: 5 }, { wch: 15 }, { wch: 30 }, { wch: 25 }, { wch: 15 }];
+        const colWidths = [{ wch: 5 }, { wch: 15 }, { wch: 30 }, { wch: 35 }];
         ws['!cols'] = colWidths;
 
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Data Dokter");
-        
+
         // Generate timestamp
         const now = new Date();
         const year = now.getFullYear();
@@ -1000,22 +1569,22 @@ async function handleImportDokterExcel(e) {
         showToast('Library Excel (SheetJS) belum dimuat.', 'error');
         return;
     }
-    
+
     const file = e.target.files[0];
     if (!file) return;
 
     console.log(`Membaca file excel: ${file.name}`);
 
     const reader = new FileReader();
-    reader.onload = async function(event) {
+    reader.onload = async function (event) {
         try {
             const data = new Uint8Array(event.target.result);
-            const workbook = XLSX.read(data, {type: 'array'});
+            const workbook = XLSX.read(data, { type: 'array' });
             const firstSheetName = workbook.SheetNames[0];
             const worksheet = workbook.Sheets[firstSheetName];
-            
-            const json = XLSX.utils.sheet_to_json(worksheet, {header: 1});
-            
+
+            const json = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
             if (json.length <= 1) {
                 showToast('File Excel kosong atau tidak sesuai.', 'error');
                 return;
@@ -1031,8 +1600,7 @@ async function handleImportDokterExcel(e) {
                 const payload = {
                     id: String(row[0] || '').trim(),
                     name: String(row[1] || '').trim(),
-                    spesialis: String(row[2] || '').trim(),
-                    unit_id: String(row[3] || '').trim()
+                    spesialis: String(row[2] || '').trim()
                 };
 
                 if (!payload.id || !payload.name) {
@@ -1050,7 +1618,7 @@ async function handleImportDokterExcel(e) {
             }
 
             showToast(`Import Selesai: ${successCount} berhasil, ${failureCount} gagal`, successCount > 0 ? 'success' : 'error');
-            
+
             if (typeof initMasterDokter === 'function') {
                 initMasterDokter();
             }
@@ -1062,7 +1630,7 @@ async function handleImportDokterExcel(e) {
             document.getElementById('importDokterExcel').value = '';
         }
     };
-    
+
     reader.readAsArrayBuffer(file);
 }
 
@@ -1078,7 +1646,7 @@ function downloadTemplatePasien() {
         ['87-65-43-21', 'Siti Aminah', '1985-11-20', 'Perempuan', 'Sudah Menikah', 'Perum Nirwana Blok A']
     ];
     const ws = XLSX.utils.aoa_to_sheet(templateData);
-    
+
     // Auto-adjust column widths
     const colWidths = [{ wch: 15 }, { wch: 30 }, { wch: 30 }, { wch: 15 }, { wch: 20 }, { wch: 40 }];
     ws['!cols'] = colWidths;
@@ -1111,14 +1679,14 @@ async function exportPasienToExcel() {
         }));
 
         const ws = XLSX.utils.json_to_sheet(exportData);
-        
+
         // Auto-adjust column widths
         const colWidths = [{ wch: 5 }, { wch: 15 }, { wch: 30 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 40 }];
         ws['!cols'] = colWidths;
 
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Data Pasien");
-        
+
         // Generate timestamp
         const now = new Date();
         const year = now.getFullYear();
@@ -1140,22 +1708,22 @@ async function handleImportPasienExcel(e) {
         showToast('Library Excel (SheetJS) belum dimuat.', 'error');
         return;
     }
-    
+
     const file = e.target.files[0];
     if (!file) return;
 
     console.log(`Membaca file excel: ${file.name}`);
 
     const reader = new FileReader();
-    reader.onload = async function(event) {
+    reader.onload = async function (event) {
         try {
             const data = new Uint8Array(event.target.result);
-            const workbook = XLSX.read(data, {type: 'array'});
+            const workbook = XLSX.read(data, { type: 'array' });
             const firstSheetName = workbook.SheetNames[0];
             const worksheet = workbook.Sheets[firstSheetName];
-            
-            const json = XLSX.utils.sheet_to_json(worksheet, {header: 1});
-            
+
+            const json = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
             if (json.length <= 1) {
                 showToast('File Excel kosong atau tidak sesuai.', 'error');
                 return;
@@ -1172,7 +1740,7 @@ async function handleImportPasienExcel(e) {
                 let birthDateString = String(row[2] || '').trim();
                 if (typeof row[2] === 'number') {
                     // Excel serial date to JS Date
-                    const utc_days  = Math.floor(row[2] - 25569);
+                    const utc_days = Math.floor(row[2] - 25569);
                     const localDate = new Date(utc_days * 86400 * 1000);
                     birthDateString = localDate.toISOString().split('T')[0];
                 }
@@ -1201,7 +1769,7 @@ async function handleImportPasienExcel(e) {
             }
 
             showToast(`Import Selesai: ${successCount} berhasil, ${failureCount} gagal`, successCount > 0 ? 'success' : 'error');
-            
+
             if (typeof initMasterPasien === 'function') {
                 initMasterPasien();
             }
@@ -1213,6 +1781,365 @@ async function handleImportPasienExcel(e) {
             document.getElementById('importPasienExcel').value = '';
         }
     };
-    
     reader.readAsArrayBuffer(file);
+}
+
+// ==========================================
+// --- TRANSAKSI RM (ANALISIS DOKUMEN) LOGIC ---
+// ==========================================
+
+let dokumenOptionsMemory = null;
+let unitOptionsMemory = []; // Store full unit data objects
+
+async function initMasterKunjungan() {
+    // 1. Set default dates to today
+    const today = new Date().toISOString().split('T')[0];
+    const tglMasuk = document.getElementById('tglMasuk');
+    const tglKeluar = document.getElementById('tglKeluar');
+    const tglTerimaRM = document.getElementById('tglTerimaRM');
+    
+    if (tglMasuk) tglMasuk.value = today;
+    if (tglKeluar) tglKeluar.value = today;
+    if (tglTerimaRM) tglTerimaRM.value = today;
+
+    // 2. Fetch Ruangan for dropdown
+    const selectRuangan = document.getElementById('ruanganId');
+    if (selectRuangan) {
+        try {
+            const ruanganData = await fetchData('ruangan.php');
+            selectRuangan.innerHTML = '<option value="" disabled selected>Pilih Ruang Perawatan...</option>';
+            if (Array.isArray(ruanganData)) {
+                unitOptionsMemory = ruanganData; // Fallback: actually better to fetch from unit.php but ruangan usually matches units in this app
+                // Let's fetch specifically from unit.php to be safe
+                try {
+                    const allUnits = await fetchData('unit.php');
+                    if (Array.isArray(allUnits)) unitOptionsMemory = allUnits;
+                } catch(e) { console.warn("Failed to fetch all units, using ruangan as fallback", e); }
+
+                ruanganData.forEach(r => {
+                    selectRuangan.innerHTML += `<option value="${r.id}">${r.name}</option>`;
+                });
+                // Initialize searchable select
+                initSearchableSelect('ruanganId', 'Pilih Ruang Perawatan...');
+            }
+        } catch (e) {
+            console.error('Failed to load ruangan for kunjungan', e);
+            selectRuangan.innerHTML = '<option value="" disabled selected>Gagal memuat ruangan</option>';
+        }
+    }
+
+    // 3. Pre-fetch Dokumen list for dynamic table
+    try {
+        const docList = await fetchData('dokumen.php');
+        if (Array.isArray(docList)) {
+            dokumenOptionsMemory = docList.map(d => `<option value="${d.id}">${d.id} - ${d.name}</option>`).join('');
+        }
+    } catch (e) {
+        console.error('Failed to preload dokumen list', e);
+    }
+
+    // 4. Fetch Dokter for DPJP dropdown
+    const selectDpjp = document.getElementById('dpjpName');
+    if (selectDpjp) {
+        try {
+            const dokterData = await fetchData('dokter.php');
+            selectDpjp.innerHTML = '<option value="" disabled selected>Pilih Dokter DPJP...</option>';
+            if (Array.isArray(dokterData)) {
+                dokterData.forEach(d => {
+                    selectDpjp.innerHTML += `<option value="${d.name}">${d.name} (${d.spesialis})</option>`;
+                });
+                // Initialize searchable select
+                initSearchableSelect('dpjpName', 'Pilih Dokter DPJP...');
+            }
+        } catch (e) {
+            console.error('Failed to load dokter for dpjp', e);
+            selectDpjp.innerHTML = '<option value="" disabled selected>Gagal memuat dokter</option>';
+        }
+    }
+
+    // 5. Setup Smart Autofill for Pasien
+    setupPasienAutofill();
+}
+
+function setupPasienAutofill() {
+    const searchInput = document.getElementById('searchPasienRM');
+    const resultsUl = document.getElementById('searchPasienResults');
+    const idInput = document.getElementById('pasienId');
+    const nameInput = document.getElementById('pasienName');
+    
+    if (!searchInput) return;
+
+    let debounceTimer;
+    searchInput.addEventListener('input', (e) => {
+        clearTimeout(debounceTimer);
+        const q = e.target.value.trim();
+        if (q.length < 2) {
+            resultsUl.style.display = 'none';
+            return;
+        }
+
+        debounceTimer = setTimeout(async () => {
+            try {
+                const response = await fetch(`${API_BASE_URL}/search_pasien.php?q=${encodeURIComponent(q)}`);
+                const data = await response.json();
+                resultsUl.innerHTML = '';
+                if (data.length > 0) {
+                    data.forEach(p => {
+                        const li = document.createElement('li');
+                        li.className = 'autocomplete-item';
+                        let ageStr = '';
+                        if(p.tgl_lahir) {
+                            const age = new Date().getFullYear() - new Date(p.tgl_lahir).getFullYear();
+                            ageStr = ` • ${age} Thn`;
+                        }
+                        li.innerHTML = `<strong>${p.id}</strong><span>${p.name}${p.jk ? ` • ${p.jk}` : ''}${ageStr}</span>`;
+                        li.onclick = () => {
+                            idInput.value = p.id;
+                            nameInput.value = p.name;
+                            searchInput.value = '';
+                            resultsUl.style.display = 'none';
+                        };
+                        resultsUl.appendChild(li);
+                    });
+                    resultsUl.style.display = 'block';
+                } else {
+                    resultsUl.innerHTML = '<li class="autocomplete-item"><span style="text-align:center;color:var(--danger);">Pencarian tidak ditemukan</span></li>';
+                    resultsUl.style.display = 'block';
+                }
+            } catch (err) { console.error("Autofill error:", err); }
+        }, 300);
+    });
+
+    document.addEventListener('click', (e) => {
+        if (e.target !== searchInput && e.target !== resultsUl) resultsUl.style.display = 'none';
+    });
+}
+
+async function addDokumenRow() {
+    const tbody = document.getElementById('tbodyDokumenMasuk');
+    const rowCount = tbody.children.length;
+    
+    // Ensure options are loaded
+    if (!dokumenOptionsMemory) {
+        try {
+            const docList = await fetchData('dokumen.php');
+            if (Array.isArray(docList)) {
+                dokumenOptionsMemory = docList.map(d => `<option value="${d.id}">${d.id} - ${d.name}</option>`).join('');
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    const tr = document.createElement('tr');
+    const uniqueId = `dokumen_id_${Date.now()}_${rowCount}`;
+    const tersangkaId = `tersangka_id_${Date.now()}_${rowCount}`;
+    
+    tr.innerHTML = `
+        <td class="row-number" style="text-align:center; font-weight:500;">${rowCount + 1}</td>
+        <td>
+            <select id="${uniqueId}" name="dokumen_id[]" class="form-control" required style="min-width: 180px;" onchange="handleDokumenSelect(this)">
+                <option value="" disabled selected>Pilih Dokumen...</option>
+                ${dokumenOptionsMemory || '<option value="" disabled>Gagal memuat list, refresh halaman.</option>'}
+            </select>
+        </td>
+        <td class="col-checklist"><input type="checkbox" name="cek_waktu[]" value="1" checked onchange="updateRowStatus(this)"></td>
+        <td class="col-checklist"><input type="checkbox" name="cek_nama[]" value="1" checked onchange="updateRowStatus(this)"></td>
+        <td class="col-checklist"><input type="checkbox" name="cek_terbaca[]" value="1" checked onchange="updateRowStatus(this)"></td>
+        <td class="col-checklist"><input type="checkbox" name="cek_singkatan[]" value="1" checked onchange="updateRowStatus(this)"></td>
+        <td class="col-checklist"><input type="checkbox" name="cek_koreksi[]" value="1" checked onchange="updateRowStatus(this)"></td>
+        <td class="col-checklist"><input type="checkbox" name="cek_bagian_kosong[]" value="1" checked onchange="updateRowStatus(this)"></td>
+        <td>
+            <select name="status_kelengkapan[]" class="form-control" required onchange="toggleTersangka(this)">
+                <option value="Lengkap">Lengkap</option>
+                <option value="Belum Lengkap">Belum Lengkap</option>
+            </select>
+        </td>
+        <td>
+            <div class="tersangka-container" style="min-width: 200px;">
+                <select id="${tersangkaId}" name="pengisi_tersangka[]" class="form-control" multiple>
+                    <option value="">Pilih Unit...</option>
+                </select>
+            </div>
+        </td>
+        <td style="text-align: center;">
+            <button type="button" class="btn-icon-only text-danger" onclick="removeDokumenRow(this)" title="Hapus Dokumen">
+                <i class="ph ph-trash"></i>
+            </button>
+        </td>
+    `;
+    tbody.appendChild(tr);
+
+    // Initialize the searchable select for this row
+    initSearchableSelect(uniqueId, 'Pilih Dokumen...');
+}
+
+function updateRowStatus(checkbox) {
+    const tr = checkbox.closest('tr');
+    const checkboxes = tr.querySelectorAll('input[type="checkbox"]');
+    const statusSelect = tr.querySelector('select[name="status_kelengkapan[]"]');
+    
+    const isAnyUnchecked = Array.from(checkboxes).some(cb => !cb.checked);
+    
+    if (isAnyUnchecked) {
+        statusSelect.value = 'Belum Lengkap';
+        toggleTersangka(statusSelect);
+    }
+}
+async function handleDokumenSelect(select) {
+    const docId = select.value;
+    const tr = select.closest('tr');
+    const selectTersangka = tr.querySelector('select[name="pengisi_tersangka[]"]');
+    
+    if (!docId || !selectTersangka) return;
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/dokumen.php?id=${encodeURIComponent(docId)}`);
+        const docData = await response.json();
+        
+        // Reset and populate options
+        selectTersangka.innerHTML = '<option value="">Pilih Unit...</option>';
+        
+        let filteredUnits = [];
+        const hasMapping = docData && Array.isArray(docData.unit_ids) && docData.unit_ids.length > 0;
+
+        if (hasMapping) {
+            // Use mapped units
+            docData.unit_ids.forEach((uid, index) => {
+                const uName = docData.units && docData.units[index] ? docData.units[index] : uid;
+                filteredUnits.push({ id: uid, name: uName });
+            });
+        } else {
+            // Fallback: If no mapping, show ALL units from memory
+            filteredUnits = unitOptionsMemory;
+        }
+        
+        filteredUnits.forEach(u => {
+            let finalValue = u.name;
+            let displayText = u.name;
+            
+            // DPJP Integration: If unit is "Dokter" or "UNT-000", use DPJP name
+            if (u.name.toLowerCase().includes('dokter') || u.id.toLowerCase().includes('dokter') || u.id === 'UNT-000') {
+                const dpjpSelect = document.getElementById('dpjpName');
+                if (dpjpSelect && dpjpSelect.value) {
+                    finalValue = dpjpSelect.value;
+                    displayText = `${finalValue} (DPJP)`;
+                }
+            }
+            
+            const option = document.createElement('option');
+            option.value = finalValue;
+            option.textContent = displayText;
+            selectTersangka.appendChild(option);
+        });
+        
+        // Auto-select if only one option and it's a mapping
+        if (hasMapping && docData.unit_ids.length === 1) {
+            selectTersangka.selectedIndex = 1;
+        }
+        
+        // (Re)initialize searchable select for this row's tersangka
+        initSearchableSelect(selectTersangka.id, 'Pilih Unit/Tersangka...');
+
+    } catch (err) {
+        console.error("Failed to fetch document units for searchable tersangka", err);
+    }
+}
+
+function toggleTersangka(selectElem) {
+    // Logic removed: Unit Pengampu/Tersangka is now always visible as per user request.
+}
+
+function removeDokumenRow(btn) {
+    const tr = btn.closest('tr');
+    const tbody = tr.parentNode;
+    tr.remove();
+    Array.from(tbody.children).forEach((row, index) => {
+        row.querySelector('.row-number').textContent = index + 1;
+    });
+}
+
+function resetFormKunjungan() {
+    if(confirm('Semua isian akan dihapus, Anda yakin?')) {
+        const form = document.getElementById('formKunjungan');
+        if (form) form.reset();
+        const tbody = document.getElementById('tbodyDokumenMasuk');
+        if (tbody) tbody.innerHTML = '';
+        initMasterKunjungan();
+    }
+}
+
+async function submitKunjungan(event) {
+    event.preventDefault();
+    
+    const idInput = document.getElementById('pasienId').value;
+    if(!idInput) {
+        showToast('Silakan cari dan pilih Pasien terlebih dahulu!', 'error');
+        return;
+    }
+    
+    const tbody = document.getElementById('tbodyDokumenMasuk');
+    if(tbody.children.length === 0) {
+        showToast('Minimal harus ada 1 dokumen yang dicatat!', 'error');
+        return;
+    }
+    
+    const formData = new FormData(event.target);
+    const headerObj = {
+        pasien_id: formData.get('pasien_id'),
+        tgl_masuk: formData.get('tgl_masuk'),
+        tgl_keluar: formData.get('tgl_keluar'),
+        tgl_terima_rm: formData.get('tgl_terima_rm'),
+        ruangan_id: formData.get('ruangan_id'),
+        dpjp_name: formData.get('dpjp_name'),
+        status_kasus: formData.getAll('status_kasus[]'),
+        keterangan: formData.get('keterangan')
+    };
+    
+    const detailsArray = [];
+    const rows = Array.from(tbody.children);
+    
+    rows.forEach(row => {
+        const tersangkaSelect = row.querySelector('[name="pengisi_tersangka[]"]');
+        let tersangkaValue = "";
+        
+        if (tersangkaSelect) {
+            if (tersangkaSelect.multiple) {
+                tersangkaValue = Array.from(tersangkaSelect.selectedOptions).map(o => o.value).join(', ');
+            } else {
+                tersangkaValue = tersangkaSelect.value;
+            }
+        }
+
+        detailsArray.push({
+            dokumen_id: row.querySelector('[name="dokumen_id[]"]').value,
+            status_kelengkapan: row.querySelector('[name="status_kelengkapan[]"]').value,
+            pengisi_tersangka: tersangkaValue,
+            cek_waktu: row.querySelector('[name="cek_waktu[]"]').checked ? 1 : 0,
+            cek_nama: row.querySelector('[name="cek_nama[]"]').checked ? 1 : 0,
+            cek_terbaca: row.querySelector('[name="cek_terbaca[]"]').checked ? 1 : 0,
+            cek_singkatan: row.querySelector('[name="cek_singkatan[]"]').checked ? 1 : 0,
+            cek_koreksi: row.querySelector('[name="cek_koreksi[]"]').checked ? 1 : 0,
+            cek_bagian_kosong: row.querySelector('[name="cek_bagian_kosong[]"]').checked ? 1 : 0
+        });
+    });
+    
+    const payload = { header: headerObj, detail: detailsArray };
+    
+    try {
+        const response = await fetch(`${API_BASE_URL}/kunjungan.php`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        
+        if (!response.ok) throw new Error('Gagal menyimpan ke server');
+        const resData = await response.json();
+        showToast(`Berhasil menyimpan Transaksi: ${resData.kunjungan_id}`, 'success');
+        
+        document.getElementById('formKunjungan').reset();
+        tbody.innerHTML = '';
+        initMasterKunjungan();
+    } catch (err) {
+        console.error('Submit error:', err);
+        showToast('Terjadi kesalahan sistem saat menyimpan data', 'error');
+    }
 }

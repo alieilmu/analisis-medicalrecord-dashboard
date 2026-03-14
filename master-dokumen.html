@@ -29,11 +29,11 @@
             </div>
 
             <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label for="dokumenUnitId" class="form-label required">Unit Terkait</label>
-                <select id="dokumenUnitId" name="unit_id" class="form-control" required>
+                <label class="form-label">Unit-Unit Terkait (Dapat pilih lebih dari 1)</label>
+                <div id="dokumenUnitCheckboxes" class="checkbox-grid-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.5rem; padding: 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
                     <!-- Populated from masterData.js -->
-                    <option value="" disabled selected>Memuat unit...</option>
-                </select>
+                    <p style="grid-column: 1/-1; color: var(--text-muted); font-size: 0.875rem;">Memuat unit...</p>
+                </div>
             </div>
 
             <div class="form-actions">
@@ -60,14 +60,20 @@
                 <input type="file" id="importDokumenExcel" accept=".xlsx, .xls" style="display: none;">
             </div>
         </div>
+        <div class="table-controls">
+            <div class="table-search">
+                <i class="ph ph-magnifying-glass"></i>
+                <input type="text" id="searchDokumen" placeholder="Cari dokumen (Kode, Nama, Unit)...">
+            </div>
+        </div>
         <div class="table-container">
             <table class="data-table">
                 <thead>
                     <tr>
                         <th width="5%">No</th>
-                        <th width="15%">Kode Dokumen</th>
-                        <th width="30%">Nama Dokumen</th>
-                        <th width="20%">Unit Terkait</th>
+                        <th width="15%" class="sortable" data-sort="id">Kode Dokumen</th>
+                        <th width="30%" class="sortable" data-sort="name">Nama Dokumen</th>
+                        <th width="20%" class="sortable" data-sort="unit_name">Unit Terkait</th>
                         <th width="15%">Aksi</th>
                     </tr>
                 </thead>
@@ -76,5 +82,6 @@
                 </tbody>
             </table>
         </div>
+        <div id="paginationDokumen" class="pagination-container"></div>
     </div>
 </section>

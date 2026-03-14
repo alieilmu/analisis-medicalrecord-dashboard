@@ -31,6 +31,9 @@ function initDashboard() {
 
     // 5. Setup SPA Navigation
     setupNavigation();
+
+    // 6. Initialize Theme
+    initTheme();
 }
 
 function setupNavigation() {
@@ -116,7 +119,8 @@ async function triggerViewInitializer(targetId) {
         'view-master-ruangan': typeof initMasterRuangan === 'function' ? initMasterRuangan : null,
         'view-master-dokumen': typeof initMasterDokumen === 'function' ? initMasterDokumen : null,
         'view-master-pasien': typeof initMasterPasien === 'function' ? initMasterPasien : null,
-        'view-master-dokter': typeof initMasterDokter === 'function' ? initMasterDokter : null
+        'view-master-dokter': typeof initMasterDokter === 'function' ? initMasterDokter : null,
+        'view-master-kunjungan': typeof initMasterKunjungan === 'function' ? initMasterKunjungan : null
     };
 
     const initializer = viewInitializers[targetId];
@@ -258,4 +262,39 @@ function setupModalListeners() {
             closeAnalysisModal();
         }
     });
+}
+
+/**
+ * Theme Switching Logic
+ */
+function initTheme() {
+    const themeToggle = document.getElementById('themeToggle');
+    const savedTheme = localStorage.getItem('theme') || 'light';
+
+    setTheme(savedTheme);
+
+    if (themeToggle) {
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            setTheme(newTheme);
+        });
+    }
+}
+
+function setTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.body.setAttribute('data-theme', theme); // Just in case
+    localStorage.setItem('theme', theme);
+
+    const themeToggle = document.getElementById('themeToggle');
+    if (themeToggle) {
+        const icon = themeToggle.querySelector('i');
+        if (icon) {
+            icon.className = theme === 'dark' ? 'ph ph-sun' : 'ph ph-moon';
+        }
+        
+        // Add active class animation if needed
+        themeToggle.classList.toggle('is-dark', theme === 'dark');
+    }
 }

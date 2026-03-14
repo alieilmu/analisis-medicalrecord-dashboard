@@ -27,9 +27,18 @@ switch ($method) {
             $stmt->bindParam(':id', $_GET['id']);
             $stmt->execute();
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($result)
+            if ($result) {
+                // Fetch associated units and names
+                $stmtUnits = $conn->prepare("SELECT u.name FROM dokumen_unit_mapping m JOIN unit u ON m.unit_id = u.id WHERE m.dokumen_id = ?");
+                $stmtUnits->execute([$_GET['id']]);
+                $result['units'] = $stmtUnits->fetchAll(PDO::FETCH_COLUMN);
+
+                $stmtIds = $conn->prepare("SELECT unit_id FROM dokumen_unit_mapping WHERE dokumen_id = ?");
+                $stmtIds->execute([$_GET['id']]);
+                $result['unit_ids'] = $stmtIds->fetchAll(PDO::FETCH_COLUMN);
+                
                 echo json_encode($result);
-            else {
+            } else {
                 http_response_code(404);
                 echo json_encode(["message" => "Not found"]);
             }
@@ -38,44 +47,81 @@ switch ($method) {
             $stmt = $conn->prepare("SELECT d.id, d.name, d.unit_id, unit.name as unit_name, d.created_at FROM dokumen d LEFT JOIN unit unit ON d.unit_id = unit.id ORDER BY d.created_at DESC");
             $stmt->execute();
             $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            // For each document, fetch its multi-units
+            foreach ($result as &$row) {
+                $stmtUnits = $conn->prepare("SELECT u.name FROM dokumen_unit_mapping m JOIN unit u ON m.unit_id = u.id WHERE m.dokumen_id = ?");
+                $stmtUnits->execute([$row['id']]);
+                $row['units'] = $stmtUnits->fetchAll(PDO::FETCH_COLUMN);
+
+                $stmtIds = $conn->prepare("SELECT unit_id FROM dokumen_unit_mapping WHERE dokumen_id = ?");
+                $stmtIds->execute([$row['id']]);
+                $row['unit_ids'] = $stmtIds->fetchAll(PDO::FETCH_COLUMN);
+            }
+            
             echo json_encode($result);
         }
         break;
 
     case 'POST':
-        if (!empty($data->id) && !empty($data->name) && !empty($data->unit_id)) {
-            $stmt = $conn->prepare("INSERT INTO dokumen (id, name, unit_id) VALUES (:id, :name, :unit_id)");
-            $stmt->bindParam(':id', $data->id);
-            $stmt->bindParam(':name', $data->name);
-            $stmt->bindParam(':unit_id', $data->unit_id);
+        if (!empty($data->id) && !empty($data->name)) {
+            $conn->beginTransaction();
+            try {
+                $stmt = $conn->prepare("INSERT INTO dokumen (id, name, unit_id) VALUES (:id, :name, :unit_id)");
+                $stmt->bindParam(':id', $data->id);
+                $stmt->bindParam(':name', $data->name);
+                // backward compatibility for some time
+                $firstUnit = !empty($data->unit_ids) ? $data->unit_ids[0] : null;
+                $stmt->bindParam(':unit_id', $firstUnit);
+                $stmt->execute();
 
-            if ($stmt->execute()) {
+                if (!empty($data->unit_ids)) {
+                    $stmtMap = $conn->prepare("INSERT INTO dokumen_unit_mapping (dokumen_id, unit_id) VALUES (?, ?)");
+                    foreach ($data->unit_ids as $uid) {
+                        $stmtMap->execute([$data->id, $uid]);
+                    }
+                }
+
+                $conn->commit();
                 http_response_code(201);
                 echo json_encode(["message" => "Dokumen created successfully."]);
-            }
-            else {
+            } catch (Exception $e) {
+                $conn->rollBack();
                 http_response_code(503);
-                echo json_encode(["message" => "Unable to create dokumen."]);
+                echo json_encode(["message" => "Unable to create dokumen: " . $e->getMessage()]);
             }
         }
         else {
             http_response_code(400);
-            echo json_encode(["message" => "Incomplete data. ID, name, and unit_id are required."]);
+            echo json_encode(["message" => "Incomplete data. ID and name are required."]);
         }
         break;
 
     case 'PUT':
-        if (!empty($data->id) && !empty($data->name) && !empty($data->unit_id)) {
-            $stmt = $conn->prepare("UPDATE dokumen SET name = :name, unit_id = :unit_id WHERE id = :id");
-            $stmt->bindParam(':id', $data->id);
-            $stmt->bindParam(':name', $data->name);
-            $stmt->bindParam(':unit_id', $data->unit_id);
+        if (!empty($data->id) && !empty($data->name)) {
+            $conn->beginTransaction();
+            try {
+                $stmt = $conn->prepare("UPDATE dokumen SET name = :name, unit_id = :unit_id WHERE id = :id");
+                $stmt->bindParam(':id', $data->id);
+                $stmt->bindParam(':name', $data->name);
+                $firstUnit = !empty($data->unit_ids) ? $data->unit_ids[0] : null;
+                $stmt->bindParam(':unit_id', $firstUnit);
+                $stmt->execute();
 
-            if ($stmt->execute()) {
+                // Refresh mapping
+                $conn->prepare("DELETE FROM dokumen_unit_mapping WHERE dokumen_id = ?")->execute([$data->id]);
+                if (!empty($data->unit_ids)) {
+                    $stmtMap = $conn->prepare("INSERT INTO dokumen_unit_mapping (dokumen_id, unit_id) VALUES (?, ?)");
+                    foreach ($data->unit_ids as $uid) {
+                        $stmtMap->execute([$data->id, $uid]);
+                    }
+                }
+
+                $conn->commit();
                 http_response_code(200);
                 echo json_encode(["message" => "Dokumen updated."]);
-            }
-            else {
+            } catch (Exception $e) {
+                $conn->rollBack();
                 http_response_code(503);
                 echo json_encode(["message" => "Unable to update dokumen."]);
             }

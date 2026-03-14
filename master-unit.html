@@ -56,14 +56,20 @@
                 <input type="file" id="importUnitExcel" accept=".xlsx, .xls" style="display: none;">
             </div>
         </div>
+        <div class="table-controls">
+            <div class="table-search">
+                <i class="ph ph-magnifying-glass"></i>
+                <input type="text" id="searchUnit" placeholder="Cari unit (Kode, Nama, Deskripsi)...">
+            </div>
+        </div>
         <div class="table-container">
             <table class="data-table">
                 <thead>
                     <tr>
                         <th width="5%">No</th>
-                        <th width="15%">Kode Unit</th>
-                        <th width="25%">Nama Unit</th>
-                        <th width="40%">Deskripsi Singkat</th>
+                        <th width="15%" class="sortable" data-sort="id">Kode Unit</th>
+                        <th width="25%" class="sortable" data-sort="name">Nama Unit</th>
+                        <th width="40%" class="sortable" data-sort="deskripsi">Deskripsi Singkat</th>
                         <th width="15%">Aksi</th>
                     </tr>
                 </thead>
@@ -72,5 +78,6 @@
                 </tbody>
             </table>
         </div>
+        <div id="paginationUnit" class="pagination-container"></div>
     </div>
 </section>

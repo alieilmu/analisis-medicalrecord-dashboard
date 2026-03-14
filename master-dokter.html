@@ -17,37 +17,55 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label for="dokterId" class="form-label required">Nomor Induk Dokter (NID)</label>
-                    <input type="text" id="dokterId" name="id" class="form-control"
-                        placeholder="Masukkan NID Dokter..." required autocomplete="off">
+                    <input type="text" id="dokterId" name="id" class="form-control" placeholder="Masukkan NID Dokter..."
+                        required autocomplete="off">
                 </div>
                 <div class="form-group">
                     <label for="dokterName" class="form-label required">Nama Dokter</label>
-                    <input type="text" id="dokterName" name="name" class="form-control" placeholder="Masukkan Nama Dokter beserta gelar..." required>
+                    <input type="text" id="dokterName" name="name" class="form-control"
+                        placeholder="Masukkan Nama Dokter beserta gelar..." required>
                 </div>
             </div>
             <div class="form-grid">
                 <div class="form-group" style="margin-bottom: 1.5rem;">
                     <label for="dokterSpesialis" class="form-label required">Spesialisasi</label>
-                    <input list="spesialisList" type="text" id="dokterSpesialis" name="spesialis" class="form-control"
-                        placeholder="Pilih atau ketik Spesialisasi..." required autocomplete="off">
-                    <datalist id="spesialisList">
-                        <option value="Umum"></option>
-                        <option value="Gigi / Umum"></option>
-                        <option value="Penyakit Dalam"></option>
-                        <option value="Anak"></option>
-                        <option value="Bedah Umum"></option>
-                        <option value="Kandungan dan Kebidanan"></option>
-                        <option value="Anestesiologi"></option>
-                    </datalist>
-                </div>
-                <div class="form-group" style="margin-bottom: 1.5rem;">
-                    <label for="dokterUnitName" class="form-label required">Unit Utama</label>
-                    <input list="unitList" type="text" id="dokterUnitName" class="form-control"
-                        placeholder="Ketik atau pilih nama unit..." required autocomplete="off">
-                    <input type="hidden" id="dokterUnit" name="unit_id">
-                    <datalist id="unitList">
-                        <!-- Populated from masterData.js -->
-                    </datalist>
+                    <select id="dokterSpesialis" name="spesialis" class="form-control" required>
+                        <option value="" disabled selected>Pilih Spesialisasi...</option>
+                        <option value="Spesialis Anak">Spesialis Anak</option>
+                        <option value="Spesialis Penyakit Dalam">Spesialis Penyakit Dalam</option>
+                        <option value="Spesialis Obstetri &amp; Ginekologi">Spesialis Obstetri &amp; Ginekologi</option>
+                        <option value="Spesialis Saraf">Spesialis Saraf</option>
+                        <option value="Spesialis Urologi">Spesialis Urologi</option>
+                        <option value="Spesialis Jantung dan Pembuluh Darah">Spesialis Jantung dan Pembuluh Darah
+                        </option>
+                        <option value="Spesialis Telinga Hidung Tenggorok-Bedah Kepala Leher">Spesialis Telinga Hidung
+                            Tenggorok-Bedah Kepala Leher</option>
+                        <option value="Spesialis Kedokteran Jiwa atau Psikiatri">Spesialis Kedokteran Jiwa atau
+                            Psikiatri</option>
+                        <option value="Spesialis Dermato">Spesialis Dermato</option>
+                        <option value="Spesialis Mata">Spesialis Mata</option>
+                        <option value="Spesialis Gizi Klinik">Spesialis Gizi Klinik</option>
+                        <option value="Spesialis Radiologi">Spesialis Radiologi</option>
+                        <option value="Spesialis Bedah">Spesialis Bedah</option>
+                        <option value="Spesialis Bedah Vaskuler">Spesialis Bedah Vaskuler</option>
+                        <option value="Spesialis Bedah Orthopaedi dan Traumatologi">Spesialis Bedah Orthopaedi dan
+                            Traumatologi</option>
+                        <option value="Subspesialis Bedah Digestif">Subspesialis Bedah Digestif</option>
+                        <option value="Spesialis Bedah Saraf">Spesialis Bedah Saraf</option>
+                        <option value="Spesialis Bedah Onkologi">Spesialis Bedah Onkologi</option>
+                        <option value="Spesialis Bedah Anak">Spesialis Bedah Anak</option>
+                        <option value="Spesialis Bedah Plastik">Spesialis Bedah Plastik</option>
+                        <option value="Spesialis Anestesiologi dan Terapi Intensif">Spesialis Anestesiologi dan Terapi
+                            Intensif</option>
+                        <option value="Spesialis Kedokteran Fisik dan Rehabilitasi">Spesialis Kedokteran Fisik dan
+                            Rehabilitasi</option>
+                        <option value="Spesialis Patologi Klinik">Spesialis Patologi Klinik</option>
+                        <option value="Spesialis Patologi Anatomi">Spesialis Patologi Anatomi</option>
+                        <option value="MCU dan Okupasi">MCU dan Okupasi</option>
+                        <option value="Spesialis Kedokteran Olahraga">Spesialis Kedokteran Olahraga</option>
+                        <option value="Gigi dan Mulut">Gigi dan Mulut</option>
+                        <option value="Dokter Umum">Dokter Umum</option>
+                    </select>
                 </div>
             </div>
 
@@ -74,15 +92,20 @@
                 <input type="file" id="importDokterExcel" accept=".xlsx, .xls" style="display: none;">
             </div>
         </div>
+        <div class="table-controls">
+            <div class="table-search">
+                <i class="ph ph-magnifying-glass"></i>
+                <input type="text" id="searchDokter" placeholder="Cari dokter (No RM, Nama, Spesialisasi)...">
+            </div>
+        </div>
         <div class="table-container">
             <table class="data-table">
                 <thead>
                     <tr>
                         <th width="5%">No</th>
-                        <th width="15%">No RM (User ID)</th>
-                        <th width="30%">Nama Dokter</th>
-                        <th width="20%">Spesialisasi</th>
-                        <th width="15%">Unit</th>
+                        <th width="15%" class="sortable" data-sort="id">No RM (User ID)</th>
+                        <th width="30%" class="sortable" data-sort="name">Nama Dokter</th>
+                        <th width="35%" class="sortable" data-sort="spesialis">Spesialisasi</th>
                         <th width="15%">Aksi</th>
                     </tr>
                 </thead>
@@ -91,5 +114,6 @@
                 </tbody>
             </table>
         </div>
+        <div id="paginationDokter" class="pagination-container"></div>
     </div>
 </section>

@@ -39,10 +39,20 @@ CREATE TABLE IF NOT EXISTS dokumen (
     id VARCHAR(20) PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     unit_id VARCHAR(20) NOT NULL,
+    unit_id VARCHAR(20), -- Deprecated in favor of mapping table
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_dokumen_unit FOREIGN KEY (unit_id) REFERENCES unit(id) ON DELETE CASCADE ON UPDATE CASCADE
+    CONSTRAINT fk_dokumen_unit FOREIGN KEY (unit_id) REFERENCES unit(id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 4.1 Tabel Mapping Dokumen ke Unit (Multi-Unit)
+CREATE TABLE IF NOT EXISTS dokumen_unit_mapping (
+    dokumen_id VARCHAR(20) NOT NULL,
+    unit_id VARCHAR(20) NOT NULL,
+    PRIMARY KEY (dokumen_id, unit_id),
+    CONSTRAINT fk_mapping_dokumen FOREIGN KEY (dokumen_id) REFERENCES dokumen(id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_mapping_unit FOREIGN KEY (unit_id) REFERENCES unit(id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 5. Tabel Dokter (Relasi dengan Unit)
 -- Independen dari tabel Pasien
@@ -50,8 +60,42 @@ CREATE TABLE IF NOT EXISTS dokter (
     id VARCHAR(15) PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     spesialis VARCHAR(100) NOT NULL,
-    unit_id VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 6. Tabel Kunjungan RM (Induk Dokumen Masuk)
+CREATE TABLE IF NOT EXISTS kunjungan_rm (
+    id VARCHAR(30) PRIMARY KEY,
+    pasien_id VARCHAR(15) NOT NULL,
+    tgl_masuk DATE NOT NULL,
+    tgl_keluar DATE NOT NULL,
+    tgl_terima_rm DATETIME NOT NULL,
+    status_kasus TEXT, -- Disimpan sebagai JSON array spt ["KLL", "Intensif"]
+    ruangan_id VARCHAR(20) NOT NULL,
+    dpjp_name VARCHAR(150),
+    keterangan TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_dokter_unit FOREIGN KEY (unit_id) REFERENCES unit(id) ON DELETE RESTRICT ON UPDATE CASCADE
+    CONSTRAINT fk_kunjungan_pasien FOREIGN KEY (pasien_id) REFERENCES pasien(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_kunjungan_ruangan FOREIGN KEY (ruangan_id) REFERENCES ruangan(id) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 7. Tabel Kelengkapan Dokumen (Detail Dokumen Masuk)
+CREATE TABLE IF NOT EXISTS kelengkapan_dokumen (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    kunjungan_id VARCHAR(30) NOT NULL,
+    dokumen_id VARCHAR(20) NOT NULL,
+    status_kelengkapan ENUM('Lengkap', 'Belum Lengkap') NOT NULL,
+    pengisi_tersangka TEXT, -- JSON array of strings
+    cek_waktu TINYINT(1) DEFAULT 1,
+    cek_nama TINYINT(1) DEFAULT 1,
+    cek_terbaca TINYINT(1) DEFAULT 1,
+    cek_singkatan TINYINT(1) DEFAULT 1,
+    cek_koreksi TINYINT(1) DEFAULT 1,
+    cek_bagian_kosong TINYINT(1) DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_detail_kunjungan FOREIGN KEY (kunjungan_id) REFERENCES kunjungan_rm(id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_detail_dokumen FOREIGN KEY (dokumen_id) REFERENCES dokumen(id) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

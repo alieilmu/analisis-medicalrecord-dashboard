@@ -35,10 +35,10 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="#" class="nav-link" data-target="view-dokumen-masuk">
-                            <i class="ph ph-file-text"></i>
-                            <span>Dokumen Masuk</span>
-                            <span class="badge">12</span>
+                        <a href="#" class="nav-link" data-target="view-master-kunjungan" data-url="master-kunjungan.html">
+                            <i class="ph ph-files"></i>
+                            <span>Analisis Dokumen</span>
+                            <span class="badge badge-danger ml-auto">12</span>
                         </a>
                     </li>
                     <li class="nav-item">
@@ -82,9 +82,9 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="#" class="nav-link" data-target="view-master-ruangan">
+                        <a href="#" class="nav-link" data-target="view-master-ruangan" data-url="master-ruangan.html">
                             <i class="ph ph-bed"></i>
-                            <span>Data Ruangan</span>
+                            <span>Data Ruang Ranap</span>
                         </a>
                     </li>
                 </ul>
@@ -104,6 +104,7 @@
                         </a>
                     </li>
                 </ul>
+
             </nav>
         </aside>
 
@@ -117,6 +118,9 @@
                 </div>
 
                 <div class="user-profile">
+                    <button class="icon-btn theme-toggle" id="themeToggle" aria-label="Ganti Tema">
+                        <i class="ph ph-moon"></i>
+                    </button>
                     <button class="icon-btn" aria-label="Notifikasi">
                         <i class="ph ph-bell"></i>
                         <span class="indicator"></span>
@@ -266,6 +270,14 @@
                         <p>Memuat Data Unit...</p>
                     </div>
                 </section>
+
+                <!-- VIEW: Master Ruangan (Loaded Dynamically) -->
+                <section id="view-master-ruangan" class="view-section" data-url="master-ruangan.html">
+                    <div class="loader-container text-center py-5">
+                        <i class="ph ph-spinner ph-spin" style="font-size: 2rem;"></i>
+                        <p>Memuat Data Ruang Ranap...</p>
+                    </div>
+                </section>
                 <!-- VIEW: Master Rawat Jalan (Loaded Dynamically) -->
                 <section id="view-master-rawat-jalan" class="view-section" data-url="master-rawat-jalan.html">
                     <div class="loader-container text-center py-5">
@@ -287,6 +299,14 @@
                     <div class="loader-container text-center py-5">
                         <i class="ph ph-spinner ph-spin" style="font-size: 2rem;"></i>
                         <p>Memuat Data Dokter...</p>
+                    </div>
+                </section>
+
+                <!-- VIEW: Master Kunjungan (Loaded Dynamically) -->
+                <section id="view-master-kunjungan" class="view-section" data-url="master-kunjungan.html">
+                    <div class="loader-container text-center py-5">
+                        <i class="ph ph-spinner ph-spin" style="font-size: 2rem;"></i>
+                        <p>Memuat Data Kunjungan...</p>
                     </div>
                 </section>
 
@@ -379,6 +399,30 @@
             <footer class="modal-footer">
                 <button class="btn btn-outline close-modal">Tutup</button>
                 <button class="btn btn-primary">Konfirmasi Tindakan</button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Modal for Edit Data (Global) -->
+    <div class="modal-overlay" id="globalEditModal">
+        <div class="modal-container">
+            <header class="modal-header">
+                <h2 id="editModalTitle">Edit Data</h2>
+                <button class="btn-icon" onclick="closeEditModal()" aria-label="Tutup"><i class="ph ph-x"></i></button>
+            </header>
+            <div class="modal-body">
+                <form id="editForm" class="master-form">
+                    <input type="hidden" id="editFormTipe" name="tipe">
+                    <input type="hidden" id="editFormOldId" name="old_id">
+                    <div id="editFormContent">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </form>
+            </div>
+            <footer class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeEditModal()">Batal</button>
+                <button type="button" class="btn btn-primary" onclick="submitEditForm()"><i
+                        class="ph ph-floppy-disk"></i> Simpan Perubahan</button>
             </footer>
         </div>
     </div>

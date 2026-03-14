@@ -2,7 +2,7 @@
 <section id="view-master-ruangan" class="view-section active">
     <div class="page-header">
         <div>
-            <h1 class="page-title">Master Data: Ruangan</h1>
+            <h1 class="page-title">Master Data: Ruang Ranap</h1>
             <p class="page-subtitle">Kelola data ruang perawatan inap, kapasitas, dan kelas perawatan.
             </p>
         </div>
@@ -10,19 +10,19 @@
 
     <div class="form-card">
         <div class="form-header">
-            <h3>Tambah Ruangan Baru</h3>
+            <h3>Tambah Ruang Ranap Baru</h3>
             <p>Masukkan informasi ruangan ke dalam sistem.</p>
         </div>
 
         <form class="master-form" id="formRuangan" data-tipe="ruangan">
             <div class="form-grid">
                 <div class="form-group">
-                    <label for="ruanganId" class="form-label required">Kode Ruangan</label>
+                    <label for="ruanganId" class="form-label required">Kode Ruang Ranap</label>
                     <input type="text" id="ruanganId" name="id" class="form-control" placeholder="Contoh: RU-005"
                         required>
                 </div>
                 <div class="form-group">
-                    <label for="ruanganName" class="form-label required">Nama Ruangan</label>
+                    <label for="ruanganName" class="form-label required">Nama Ruang Ranap</label>
                     <input type="text" id="ruanganName" name="name" class="form-control" placeholder="Contoh: Asoka VIP"
                         required>
                 </div>
@@ -63,7 +63,7 @@
 
     <div class="data-section card">
         <div class="section-header">
-            <h2>Daftar Ruangan Terdaftar</h2>
+            <h2>Daftar Ruang Ranap Terdaftar</h2>
             <div class="table-actions">
                 <button type="button" class="btn btn-outline is-small" onclick="downloadTemplateRuangan()">
                     <i class="ph ph-file-xls"></i> Template Excel
@@ -77,15 +77,21 @@
                 <input type="file" id="importRuanganExcel" accept=".xlsx, .xls" style="display: none;">
             </div>
         </div>
+        <div class="table-controls">
+            <div class="table-search">
+                <i class="ph ph-magnifying-glass"></i>
+                <input type="text" id="searchRuangan" placeholder="Cari ruang ranap (Kode, Nama, Kelas)...">
+            </div>
+        </div>
         <div class="table-container">
             <table class="data-table">
                 <thead>
                     <tr>
                         <th width="5%">No</th>
-                        <th width="15%">Kode Ruangan</th>
-                        <th width="35%">Nama Ruangan</th>
-                        <th width="15%">Kapasitas</th>
-                        <th width="15%">Kelas</th>
+                        <th width="15%" class="sortable" data-sort="id">Kode Ruang Ranap</th>
+                        <th width="35%" class="sortable" data-sort="name">Nama Ruang Ranap</th>
+                        <th width="15%" class="sortable" data-sort="kapasitas">Kapasitas</th>
+                        <th width="15%" class="sortable" data-sort="kelas">Kelas</th>
                         <th width="15%">Aksi</th>
                     </tr>
                 </thead>
@@ -94,5 +100,6 @@
                 </tbody>
             </table>
         </div>
+        <div id="paginationRuangan" class="pagination-container"></div>
     </div>
 </section>
