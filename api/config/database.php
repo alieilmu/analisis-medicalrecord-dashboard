@@ -13,7 +13,7 @@ if (isset($_ENV['DB_HOST']) || getenv('DB_HOST')) {
     $db_user = getenv('DB_USER') ?: $_ENV['DB_USER'];
     $db_pass = getenv('DB_PASS') ?: $_ENV['DB_PASS'];
     $db_name = getenv('DB_NAME') ?: $_ENV['DB_NAME'];
-} elseif ($_SERVER['HTTP_HOST'] !== 'localhost' && $_SERVER['HTTP_HOST'] !== '127.0.0.1') {
+} elseif (isset($_SERVER['HTTP_HOST']) && $_SERVER['HTTP_HOST'] !== 'localhost' && $_SERVER['HTTP_HOST'] !== '127.0.0.1') {
     // Optional: Add specific logic for your production host here
     // $db_host = "your_production_host";
     // $db_user = "your_production_user";
