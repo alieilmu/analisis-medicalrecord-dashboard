@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/auth/middleware.php';
+checkAuth();
 // api/kunjungan.php
 require_once __DIR__ . '/config/database.php';
 

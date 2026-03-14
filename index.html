@@ -14,6 +14,9 @@
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <!-- Styles -->
     <link rel="stylesheet" href="css/styles.css">
+    <!-- Auth Check -->
+    <script src="js/auth.js"></script>
+    <script>checkSession();</script>
 </head>
 
 <body>
@@ -98,7 +101,7 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="#" class="nav-link">
+                        <a href="javascript:void(0)" class="nav-link" onclick="logout()">
                             <i class="ph ph-sign-out"></i>
                             <span>Keluar</span>
                         </a>

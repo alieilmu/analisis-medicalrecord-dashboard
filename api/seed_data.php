@@ -4,6 +4,10 @@ require_once __DIR__ . '/config/database.php';
 $db = getConnection();
 $db->exec('SET FOREIGN_KEY_CHECKS = 0');
 
+// Seeding table: users
+$db->exec('TRUNCATE TABLE users');
+$db->exec("INSERT INTO users (id, username, password, name, created_at, updated_at) VALUES ('1', 'risti', '$2y$10$OgxgsZJLYkc8H361S1/CD.8ZWgC9qTOfIr97yzW.ybG.0cTeEOrly', 'Risti', '2026-03-14 09:22:22', '2026-03-14 09:22:22')");
+
 // Seeding table: unit
 $db->exec('TRUNCATE TABLE unit');
 $db->exec("INSERT INTO unit (id, name, deskripsi, created_at, updated_at) VALUES ('UNT-000', 'Dokter', 'Dokter yang menjadi Penananggung jawab', '2026-03-10 15:26:07', '2026-03-10 15:26:07')");

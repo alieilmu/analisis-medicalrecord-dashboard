@@ -2,7 +2,7 @@
 require_once 'api/config/database.php';
 $db = getConnection();
 
-$tables = ['unit', 'ruangan', 'pasien', 'dokumen', 'dokter', 'dokumen_unit_mapping', 'kunjungan_rm', 'kelengkapan_dokumen'];
+$tables = ['users', 'unit', 'ruangan', 'pasien', 'dokumen', 'dokter', 'dokumen_unit_mapping', 'kunjungan_rm', 'kelengkapan_dokumen'];
 
 $output = "<?php\nrequire_once __DIR__ . '/config/database.php';\n\n";
 $output .= "\$db = getConnection();\n";
