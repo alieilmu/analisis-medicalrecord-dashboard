@@ -8,8 +8,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
-            --primary: #4f46e5;
-            --primary-hover: #4338ca;
+            --primary: #00AEEF;
+            --primary-hover: #0094CC;
             --bg: #f8fafc;
             --card-bg: #ffffff;
             --text: #1e293b;
@@ -98,7 +98,7 @@
 
         .input-group input:focus {
             border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+            box-shadow: 0 0 0 3px rgba(0, 174, 239, 0.1);
         }
 
         .btn-login {
@@ -150,8 +150,10 @@
 <body>
     <div class="login-card">
         <div class="login-header">
-            <h1>Medical Dashboard</h1>
-            <p>Sign in to access your dashboard</p>
+            <div style="display: flex; justify-content: center; margin-bottom: 2rem;">
+                <img src="img/logo.png" alt="Edelweiss Hospital" style="width: 100%; max-width: 280px; height: auto;">
+            </div>
+            <p style="margin-top: 1rem;">Sign in to access your dashboard</p>
         </div>
         
         <div id="errorMessage" class="error-message"></div>

@@ -2,11 +2,19 @@
    Design System & Variables
    ========================================================================== */
 :root {
-    /* Colors - Premium Healthcare Theme (Indigo/Teal) */
-    --primary: #4F46E5;
-    /* Indigo 600 */
-    --primary-hover: #4338CA;
-    --primary-light: #EEF2FF;
+    /* Colors - Edelweiss Hospital Bandung (Cyan/Pink) */
+    --primary: #00AEEF;
+    /* Cyan */
+    --primary-hover: #0094CC;
+    --primary-light: #E6F7FF;
+    --accent-pink: #E91E63;
+    --accent-purple: #6C2E8C;
+
+    /* RGB for transparency */
+    --primary-rgb: 0, 174, 239;
+    --success-rgb: 16, 185, 129;
+    --warning-rgb: 245, 158, 11;
+    --danger-rgb: 239, 68, 68;
 
     --bg-app: #F8FAFC;
     /* Slate 50 */
@@ -37,7 +45,7 @@
     --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
     --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
     --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-    --shadow-glass: 0 8px 32px 0 rgba(79, 70, 229, 0.08);
+    --shadow-glass: 0 8px 32px 0 rgba(0, 174, 239, 0.08);
     /* Primary color shadow */
 
     /* Layout */
@@ -58,9 +66,9 @@
    Dark Theme Overrides
    ========================================================================== */
 [data-theme="dark"] {
-    --primary: #6366F1;
-    --primary-hover: #4F46E5;
-    --primary-light: #1E1B4B;
+    --primary: #00AEEF;
+    --primary-hover: #0094CC;
+    --primary-light: #002B3E;
 
     --bg-app: #0F172A;
     --bg-surface: #1E293B;
@@ -171,20 +179,41 @@ button {
     height: var(--topbar-height);
     display: flex;
     align-items: center;
-    padding: 0 1.5rem;
+    justify-content: center;
+    padding: 0 1rem;
     border-bottom: 1px solid var(--border-color);
+    background-color: white;
 }
 
-.icon-brand {
-    font-size: 2rem;
-    color: var(--primary);
-    margin-right: 0.5rem;
+.brand-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
 }
 
-.sidebar-header h2 {
-    font-size: 1.25rem;
+.brand-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.hospital-name {
+    font-size: 1.15rem;
     font-weight: 700;
-    letter-spacing: -0.025em;
+    color: #555;
+    /* Dark Gray from logo */
+    line-height: 1;
+    letter-spacing: -0.01em;
+    text-transform: lowercase;
+}
+
+.hospital-sub {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #777;
+    line-height: 1;
+    margin-top: 2px;
 }
 
 .text-primary {
@@ -249,7 +278,7 @@ button {
 .nav-item.active .nav-link {
     background-color: var(--primary);
     color: white;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    box-shadow: 0 4px 12px rgba(0, 174, 239, 0.25);
 }
 
 .nav-item.active .nav-link i {
@@ -271,10 +300,11 @@ button {
    ========================================================================== */
 .topbar {
     height: var(--topbar-height);
-    background-color: var(--bg-surface);
+    background-color: var(--primary);
+    color: white;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -282,42 +312,25 @@ button {
     position: sticky;
     top: 0;
     z-index: 30;
+    box-shadow: var(--shadow-sm);
 }
 
-.search-bar {
+.topbar-left {
     display: flex;
     align-items: center;
-    background-color: var(--bg-app);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-full);
-    padding: 0.5rem 1rem;
-    width: 400px;
-    transition: all var(--transition-fast);
 }
 
-.search-bar:focus-within {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px var(--primary-light);
-    background-color: var(--bg-surface);
+.header-utility {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
 }
 
-.search-bar i {
-    color: var(--text-muted);
-    font-size: 1.25rem;
-    margin-right: 0.5rem;
-}
-
-.search-bar input {
-    border: none;
-    background: none;
-    flex: 1;
-    font-size: 0.875rem;
-    color: var(--text-dark);
-    outline: none;
-}
-
-.search-bar input::placeholder {
-    color: var(--text-muted);
+.header-utility span {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
 }
 
 .user-profile {
@@ -334,14 +347,14 @@ button {
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    color: var(--text-body);
+    color: white;
     font-size: 1.25rem;
     transition: all var(--transition-fast);
 }
 
 .icon-btn:hover {
-    background-color: var(--bg-surface-hover);
-    color: var(--primary);
+    background-color: rgba(255, 255, 255, 0.1);
+    color: white;
 }
 
 .indicator {
@@ -383,13 +396,13 @@ button {
 
 .user-name {
     font-weight: 600;
-    color: var(--text-dark);
+    color: white;
     font-size: 0.875rem;
 }
 
 .user-role {
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: rgba(255, 255, 255, 0.8);
 }
 
 /* ==========================================================================
@@ -448,12 +461,12 @@ button {
 .btn-primary {
     background-color: var(--primary);
     color: white;
-    box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
+    box-shadow: 0 2px 4px rgba(0, 174, 239, 0.2);
 }
 
 .btn-primary:hover {
     background-color: var(--primary-hover);
-    box-shadow: 0 4px 6px rgba(79, 70, 229, 0.3);
+    box-shadow: 0 4px 6px rgba(0, 174, 239, 0.3);
     transform: translateY(-1px);
 }
 
