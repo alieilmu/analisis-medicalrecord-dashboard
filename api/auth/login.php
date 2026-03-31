@@ -27,25 +27,31 @@ try {
     
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
     
-    if ($user && password_verify($data->password, $user['password'])) {
-        // Login success
-        $_SESSION['user_id'] = $user['id'];
-        $_SESSION['username'] = $user['username'];
-        $_SESSION['name'] = $user['name'];
-        
-        http_response_code(200);
-        echo json_encode([
-            "message" => "Successful login.",
-            "user" => [
-                "id" => $user['id'],
-                "username" => $user['username'],
-                "name" => $user['name']
-            ]
-        ]);
+    if ($user) {
+        if (password_verify($data->password, $user['password'])) {
+            // Login success
+            $_SESSION['user_id'] = $user['id'];
+            $_SESSION['username'] = $user['username'];
+            $_SESSION['name'] = $user['name'];
+            
+            http_response_code(200);
+            echo json_encode([
+                "message" => "Successful login.",
+                "user" => [
+                    "id" => $user['id'],
+                    "username" => $user['username'],
+                    "name" => $user['name']
+                ]
+            ]);
+        } else {
+            // Login failed: wrong password
+            http_response_code(401);
+            echo json_encode(["message" => "Password yang Anda masukkan salah."]);
+        }
     } else {
-        // Login failed
-        http_response_code(401);
-        echo json_encode(["message" => "Login failed. Invalid username or password."]);
+        // Login failed: user not found
+        http_response_code(404);
+        echo json_encode(["message" => "User tidak terdaftar."]);
     }
 } catch (PDOException $e) {
     http_response_code(500);
