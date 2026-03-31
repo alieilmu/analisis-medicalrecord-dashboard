@@ -50,11 +50,23 @@
                     <label for="tglTerimaRM" class="form-label required">Tanggal Terima Berkas di RM</label>
                     <input type="date" id="tglTerimaRM" name="tgl_terima_rm" class="form-control" required>
                 </div>
-                <div class="form-group">
-                    <label for="dpjpName" class="form-label required">DPJP (Dokter Penanggung Jawab Pelayanan)</label>
-                    <select id="dpjpName" name="dpjp_name" class="form-control" required>
-                        <option value="" disabled selected>Memuat data dokter...</option>
-                    </select>
+
+                <!-- Physician Info Row -->
+                <div class="form-grid-2-cols"
+                    style="grid-column: span 3; display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem;">
+                    <div class="form-group">
+                        <label for="dpjpName" class="form-label required">DPJP (Dokter Penanggung Jawab
+                            Pelayanan)</label>
+                        <select id="dpjpName" name="dpjp_name" class="form-control" required>
+                            <option value="" disabled selected>Memuat data dokter...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="dokterTerlibat" class="form-label">Dokter Terlibat Lainnya</label>
+                        <select id="dokterTerlibat" name="dokter_terlibat[]" class="form-control" multiple>
+                            <!-- Populated via JS -->
+                        </select>
+                    </div>
                 </div>
             </div>
         </div>
@@ -78,6 +90,8 @@
                         Operatif</label>
                     <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Intensif">
                         Intensif</label>
+                    <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Persalinan">
+                        Persalinan</label>
                     <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Meninggal">
                         Meninggal</label>
                     <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Rujuk">
@@ -105,14 +119,16 @@
                 </button>
             </div>
 
-            <div class="table-container" style="margin-bottom: 1rem; overflow-x: auto;">
+            <div class="table-container table-scroll-analisis" style="margin-bottom: 2rem;">
                 <table class="data-table" id="tableDokumenMasuk">
                     <thead>
                         <tr>
                             <th rowspan="2" style="width: 40px;">No</th>
                             <th rowspan="2" style="width: 25%;">Jenis Dokumen</th>
-                            <th colspan="2" style="text-align:center; background-color: rgba(var(--primary-rgb), 0.05); color: var(--primary);">AUTENTIKASI</th>
-                            <th colspan="4" style="text-align:center; background-color: rgba(var(--success-rgb), 0.05); color: var(--success);">PENULISAN</th>
+                            <th colspan="2" class="header-autentikasi">
+                                AUTENTIKASI</th>
+                            <th colspan="4" class="header-penulisan">
+                                PENULISAN</th>
                             <th rowspan="2" style="width: 120px;">Status</th>
                             <th rowspan="2" style="width: 25%;">Tersangka / Unit Pengampu</th>
                             <th rowspan="2" style="width: 50px; text-align: center;">Aksi</th>
@@ -149,79 +165,3 @@
         </div>
     </form>
 </div>
-
-<!-- Extra styles for this view -->
-<style>
-    .checkbox-group.row-group {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-    }
-
-    .checkbox-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 0.5rem 1rem;
-        background-color: var(--bg-surface);
-        border: 1px solid var(--border-color);
-        border-radius: 99px;
-        cursor: pointer;
-        transition: all var(--transition-fast);
-        font-size: 0.875rem;
-        user-select: none;
-    }
-
-    .checkbox-pill:hover {
-        background-color: var(--gray-50);
-        border-color: var(--primary-light);
-    }
-
-    .checkbox-pill:has(input:checked) {
-        background-color: var(--primary-light);
-        border-color: var(--primary);
-        color: var(--primary);
-        font-weight: 500;
-    }
-
-    .autocomplete-results {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        background: var(--bg-surface);
-        border: 1px solid var(--border-color);
-        border-top: none;
-        border-radius: 0 0 var(--radius-md) var(--radius-md);
-        box-shadow: var(--shadow-md);
-        z-index: 1000;
-        max-height: 250px;
-        overflow-y: auto;
-        list-style: none;
-        padding: 0;
-        margin: 0;
-    }
-
-    .autocomplete-item {
-        padding: 0.75rem 1rem;
-        cursor: pointer;
-        border-bottom: 1px solid var(--gray-50);
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-    }
-
-    .autocomplete-item:hover {
-        background-color: var(--gray-50);
-    }
-
-    .autocomplete-item strong {
-        color: var(--text-dark);
-        font-size: 0.875rem;
-    }
-
-    .autocomplete-item span {
-        color: var(--text-muted);
-        font-size: 0.75rem;
-    }
-</style>

@@ -4,7 +4,10 @@
  * Integrated with PHP backend API
  */
 
-const API_BASE_URL = 'api';
+// const API_BASE_URL = 'api'; // Sudah dideklarasikan di app.js
+
+// Memory for dynamic lists to avoid redundant fetching
+// Memory for dynamic lists to avoid redundant fetching - initialized in app.js
 
 // --- DataTableManager ---
 class DataTableManager {
@@ -202,16 +205,7 @@ function showToast(message, type = 'success') {
     alert(`${prefix}: ${message}`);
 }
 
-async function fetchData(endpoint) {
-    try {
-        const response = await fetch(`${API_BASE_URL}/${endpoint}`);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        return await response.json();
-    } catch (error) {
-        console.error('Fetch error:', error);
-        return [];
-    }
-}
+// fetchData function removed as it is already declared in app.js
 
 async function postData(endpoint, data) {
     try {
@@ -425,10 +419,10 @@ function initSearchableSelect(selectId, placeholder = 'Pilih...') {
         if (!originalSelect.multiple) return;
         display.innerHTML = '';
         display.classList.add('has-tags');
-        
+
         const tagsWrapper = document.createElement('div');
         tagsWrapper.className = 'searchable-select-tags';
-        
+
         const selectedOptions = Array.from(originalSelect.selectedOptions);
         if (selectedOptions.length === 0) {
             display.innerHTML = `<span>${placeholder}</span><i class="ph ph-caret-down"></i>`;
@@ -453,7 +447,11 @@ function initSearchableSelect(selectId, placeholder = 'Pilih...') {
                 tagsWrapper.appendChild(tag);
             });
             display.appendChild(tagsWrapper);
-            display.innerHTML += `<i class="ph ph-caret-down"></i>`;
+
+            // Fix: User appendChild instead of innerHTML += to preserve event listeners
+            const caretIcon = document.createElement('i');
+            caretIcon.className = 'ph ph-caret-down';
+            display.appendChild(caretIcon);
         }
     };
 
@@ -465,10 +463,10 @@ function initSearchableSelect(selectId, placeholder = 'Pilih...') {
     display.onclick = (e) => {
         e.stopPropagation();
         const isActive = container.classList.contains('active');
-        
+
         // Close all other searchable dropdowns first
         document.querySelectorAll('.searchable-select-container').forEach(c => c.classList.remove('active'));
-        
+
         if (!isActive) {
             container.classList.add('active');
             searchInput.value = '';
@@ -489,23 +487,34 @@ function initSearchableSelect(selectId, placeholder = 'Pilih...') {
         }
     });
 
-    // Handle external changes to original select (e.g. data loading)
-    const observer = new MutationObserver(() => {
-        const selectedOption = originalSelect.options[originalSelect.selectedIndex];
-        if (selectedOption && !selectedOption.disabled) {
-            display.querySelector('span').textContent = selectedOption.text;
+    // Handle external changes to original select (e.g. value change or data loading)
+    const syncUI = () => {
+        if (originalSelect.multiple) {
+            syncTags();
         } else {
-            display.querySelector('span').textContent = placeholder;
+            const selectedOption = originalSelect.options[originalSelect.selectedIndex];
+            if (selectedOption && !selectedOption.disabled && selectedOption.value !== "") {
+                const span = display.querySelector('span');
+                if (span) span.textContent = selectedOption.text;
+                display.classList.remove('placeholder');
+            } else {
+                const span = display.querySelector('span');
+                if (span) span.textContent = placeholder;
+                display.classList.add('placeholder');
+            }
         }
         updateOptions();
+    };
+
+    originalSelect.addEventListener('change', syncUI);
+
+    const observer = new MutationObserver(() => {
+        syncUI();
     });
-    observer.observe(originalSelect, { childList: true, subtree: true });
-    
+    observer.observe(originalSelect, { childList: true });
+
     // Initial sync
-    const initialSelected = originalSelect.options[originalSelect.selectedIndex];
-    if (initialSelected && initialSelected.value !== "" && !initialSelected.disabled) {
-        display.querySelector('span').textContent = initialSelected.text;
-    }
+    syncUI();
 }
 
 function setupPasienAutoTitle() {
@@ -689,7 +698,7 @@ function openEditModal(type, id) {
             try {
                 const units = await fetchData('unit.php');
                 const selectedUnits = data.unit_ids || [];
-                
+
                 container.innerHTML = '';
                 units.forEach(u => {
                     const checked = selectedUnits.includes(u.id) ? 'checked' : '';
@@ -700,7 +709,7 @@ function openEditModal(type, id) {
                         </label>
                     `;
                 });
-            } catch (e) { 
+            } catch (e) {
                 console.error('Error fetching units for edit', e);
                 container.innerHTML = '<p style="color: var(--danger);">Gagal memuat unit</p>';
             }
@@ -940,9 +949,9 @@ async function initMasterDokumen() {
                     <td class="font-semibold text-dark">${item.name}</td>
                     <td>
                         <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
-                            ${item.units && item.units.length > 0 
-                                ? item.units.map(u => `<span class="tag tag-blue" style="font-size: 0.7rem;">${u}</span>`).join('') 
-                                : '<span class="text-muted" style="font-size: 0.75rem;">- Tanpa Unit -</span>'}
+                            ${item.units && item.units.length > 0
+                    ? item.units.map(u => `<span class="tag tag-blue" style="font-size: 0.7rem;">${u}</span>`).join('')
+                    : '<span class="text-muted" style="font-size: 0.75rem;">- Tanpa Unit -</span>'}
                         </div>
                     </td>
                     <td>
@@ -958,9 +967,7 @@ async function initMasterDokumen() {
 }
 
 async function initMasterPasien() {
-    setupInputFormatting();
-    setupFormSubmission();
-    setupPasienAutoTitle();
+    if (typeof setupFormSubmission === 'function') setupFormSubmission();
 
     // Bind Excel Import Event Listener for Pasien
     const btnImportPasienClick = document.getElementById('btnImportPasienClick');
@@ -1011,7 +1018,7 @@ async function initMasterPasien() {
 }
 
 async function initMasterDokter() {
-    setupFormSubmission();
+    if (typeof setupFormSubmission === 'function') setupFormSubmission();
 
     // Bind Excel Import Event Listener for Dokter
     const btnImportDokterClick = document.getElementById('btnImportDokterClick');
@@ -1094,7 +1101,7 @@ async function downloadTemplateDokumen() {
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, wsTemplate, "Template Dokumen");
         XLSX.utils.book_append_sheet(wb, wsReference, "Daftar Unit Reference");
-        
+
         XLSX.writeFile(wb, "Template_Master_Dokumen_MultiUnit.xlsx");
         showToast('Template berhasil diunduh.', 'success');
     } catch (err) {
@@ -1788,77 +1795,202 @@ async function handleImportPasienExcel(e) {
 // --- TRANSAKSI RM (ANALISIS DOKUMEN) LOGIC ---
 // ==========================================
 
-let dokumenOptionsMemory = null;
-let unitOptionsMemory = []; // Store full unit data objects
-
 async function initMasterKunjungan() {
-    // 1. Set default dates to today
+    console.log('[DEBUG] initMasterKunjungan START');
+    
+    // 1. Set current date fields
     const today = new Date().toISOString().split('T')[0];
     const tglMasuk = document.getElementById('tglMasuk');
     const tglKeluar = document.getElementById('tglKeluar');
     const tglTerimaRM = document.getElementById('tglTerimaRM');
-    
+
+    console.log('[DEBUG] Date inputs found:', {tglMasuk: !!tglMasuk, tglKeluar: !!tglKeluar});
+
     if (tglMasuk) tglMasuk.value = today;
     if (tglKeluar) tglKeluar.value = today;
     if (tglTerimaRM) tglTerimaRM.value = today;
 
+
     // 2. Fetch Ruangan for dropdown
     const selectRuangan = document.getElementById('ruanganId');
     if (selectRuangan) {
+        let html = '<option value="" disabled selected>Pilih Ruang Perawatan...</option>';
         try {
-            const ruanganData = await fetchData('ruangan.php');
-            selectRuangan.innerHTML = '<option value="" disabled selected>Pilih Ruang Perawatan...</option>';
-            if (Array.isArray(ruanganData)) {
-                unitOptionsMemory = ruanganData; // Fallback: actually better to fetch from unit.php but ruangan usually matches units in this app
-                // Let's fetch specifically from unit.php to be safe
-                try {
-                    const allUnits = await fetchData('unit.php');
-                    if (Array.isArray(allUnits)) unitOptionsMemory = allUnits;
-                } catch(e) { console.warn("Failed to fetch all units, using ruangan as fallback", e); }
-
-                ruanganData.forEach(r => {
-                    selectRuangan.innerHTML += `<option value="${r.id}">${r.name}</option>`;
-                });
-                // Initialize searchable select
-                initSearchableSelect('ruanganId', 'Pilih Ruang Perawatan...');
+            console.log('[DEBUG] Fetching ruangan.php...');
+            const data = await fetchData('ruangan.php');
+            console.log('[DEBUG] rungan data received:', data);
+            if (Array.isArray(data) && data.length > 0) {
+                data.forEach(r => html += `<option value="${r.id}">${r.name}</option>`);
+                // Backup for unit logic
+                unitOptionsMemory = data;
+            } else {
+                html = '<option value="" disabled selected>Tidak ada data ruangan</option>';
             }
         } catch (e) {
-            console.error('Failed to load ruangan for kunjungan', e);
-            selectRuangan.innerHTML = '<option value="" disabled selected>Gagal memuat ruangan</option>';
+            console.error('[ERROR] Ruangan fetch failed', e);
+            html = '<option value="" disabled selected>Gagal memuat ruangan</option>';
         }
+        selectRuangan.innerHTML = html;
+        initSearchableSelect('ruanganId', 'Pilih Ruang Perawatan...');
+        console.log('[DEBUG] initSearchableSelect called for ruanganId');
+        
+        try {
+            const allUnits = await fetchData('unit.php');
+            if (Array.isArray(allUnits)) unitOptionsMemory = allUnits;
+        } catch (e) { console.warn("Unit fetch fallback", e); }
     }
 
-    // 3. Pre-fetch Dokumen list for dynamic table
+    // 3. Pre-fetch Dokumen list
     try {
         const docList = await fetchData('dokumen.php');
         if (Array.isArray(docList)) {
             dokumenOptionsMemory = docList.map(d => `<option value="${d.id}">${d.id} - ${d.name}</option>`).join('');
         }
-    } catch (e) {
-        console.error('Failed to preload dokumen list', e);
-    }
+    } catch (e) { console.error('Dokumen list failed', e); }
 
-    // 4. Fetch Dokter for DPJP dropdown
+    // 4. Fetch Dokter
     const selectDpjp = document.getElementById('dpjpName');
-    if (selectDpjp) {
+    const selectTerlibat = document.getElementById('dokterTerlibat');
+    if (selectDpjp || selectTerlibat) {
         try {
+            console.log('[DEBUG] Fetching dokter.php...');
             const dokterData = await fetchData('dokter.php');
-            selectDpjp.innerHTML = '<option value="" disabled selected>Pilih Dokter DPJP...</option>';
-            if (Array.isArray(dokterData)) {
-                dokterData.forEach(d => {
-                    selectDpjp.innerHTML += `<option value="${d.name}">${d.name} (${d.spesialis})</option>`;
-                });
-                // Initialize searchable select
+            console.log('[DEBUG] dokter data received:', dokterData);
+            
+            let optionsHtml = '';
+            if (Array.isArray(dokterData) && dokterData.length > 0) {
+                optionsHtml = dokterData.map(d => `<option value="${d.name}">${d.name} (${d.spesialis})</option>`).join('');
+            } else {
+                optionsHtml = '<option value="" disabled>Tidak ada data dokter</option>';
+            }
+
+            if (selectDpjp) {
+                selectDpjp.innerHTML = '<option value="" disabled selected>Pilih Dokter DPJP...</option>' + optionsHtml;
                 initSearchableSelect('dpjpName', 'Pilih Dokter DPJP...');
+                console.log('[DEBUG] initSearchableSelect called for dpjpName');
+            }
+            if (selectTerlibat) {
+                selectTerlibat.innerHTML = optionsHtml;
+                initSearchableSelect('dokterTerlibat', 'Pilih Dokter Terlibat...');
             }
         } catch (e) {
-            console.error('Failed to load dokter for dpjp', e);
-            selectDpjp.innerHTML = '<option value="" disabled selected>Gagal memuat dokter</option>';
+            console.error('[ERROR] Dokter list failed', e);
+            if (selectDpjp) {
+                selectDpjp.innerHTML = '<option value="" disabled selected>Gagal memuat dokter</option>';
+                initSearchableSelect('dpjpName', 'Pilih Dokter DPJP...');
+            }
         }
     }
 
-    // 5. Setup Smart Autofill for Pasien
+    // 5. Setup Autofill & Events
     setupPasienAutofill();
+    const statusGroup = document.getElementById('statusKasusGroup');
+    if (statusGroup) {
+        statusGroup.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            cb.addEventListener('change', () => autoPopulateDocuments());
+        });
+    }
+
+    // 6. Initial population
+    await autoPopulateDocuments();
+
+    // 7. Sync events
+    if (selectDpjp) selectDpjp.addEventListener('change', syncAllDokterToTersangka);
+    if (selectTerlibat) selectTerlibat.addEventListener('change', syncAllDokterToTersangka);
+    
+    console.log('[DEBUG] initMasterKunjungan FINISHED');
+}
+
+/**
+ * Synchronizes all document tersangka tags that are marked as 'doctor'
+ * with the currently selected DPJP name and Dokter Terlibat names.
+ */
+function syncAllDokterToTersangka() {
+    const dpjpVal = document.getElementById('dpjpName')?.value || "";
+    const terlibatSelect = document.getElementById('dokterTerlibat');
+    const terlibatVals = terlibatSelect ? Array.from(terlibatSelect.selectedOptions).map(o => o.value) : [];
+
+    const tersangkaSelects = document.querySelectorAll('select[name="pengisi_tersangka[]"]');
+
+    tersangkaSelects.forEach(sel => {
+        const tr = sel.closest('tr');
+        const docSelect = tr.querySelector('select[name="dokumen_id[]"]');
+        if (docSelect) {
+            // Re-trigger handleDokumenSelect to refresh the entire option list
+            // This is the cleanest way to handle multiple doctors changing
+            handleDokumenSelect(docSelect);
+        }
+    });
+}
+
+/**
+ * Automatically populates the document table based on selected categories
+ */
+async function autoPopulateDocuments() {
+    const statusGroup = document.getElementById('statusKasusGroup');
+    if (!statusGroup) return;
+
+    const checkedPills = statusGroup.querySelectorAll('input[type="checkbox"]:checked');
+    const categories = ['Wajib'];
+    checkedPills.forEach(cb => {
+        let catValue = cb.value;
+        if (catValue === 'VK') catValue = 'Persalinan'; // Sync with DB migration name
+        categories.push(catValue);
+    });
+
+    try {
+        const url = `dokumen.php?categories=${encodeURIComponent(categories.join(','))}`;
+        const requiredDocs = await fetchData(url);
+        const requiredIds = requiredDocs.map(d => d.id);
+
+        const tbody = document.getElementById('tbodyDokumenMasuk');
+        if (!tbody) return;
+
+        // --- 1. Cleanup Phase (Remove unneeded automated rows) ---
+        const currentRows = Array.from(tbody.querySelectorAll('tr'));
+        currentRows.forEach(row => {
+            const isAuto = row.dataset.auto === 'true';
+            const sel = row.querySelector('select[name="dokumen_id[]"]');
+            const docId = sel ? sel.value : "";
+
+            // Remove if it's an auto-added row but its document is no longer in the required set
+            if (isAuto && docId && !requiredIds.includes(docId)) {
+                row.remove();
+            }
+        });
+
+        // --- 2. Addition Phase (Add missing required rows) ---
+        // Refresh existing IDs after cleanup
+        const remainingIds = Array.from(tbody.querySelectorAll('tr'))
+            .map(row => {
+                const sel = row.querySelector('select[name="dokumen_id[]"]');
+                return sel ? sel.value : "";
+            }).filter(id => id !== "");
+
+        for (const doc of requiredDocs) {
+            if (!remainingIds.includes(doc.id)) {
+                await addDokumenRow(doc.id, true);
+            }
+        }
+
+        // --- 3. Re-index row numbers ---
+        reindexDokumenRows();
+
+    } catch (err) {
+        console.error("Auto-populate failed:", err);
+    }
+}
+
+/**
+ * Re-indexes the 'No' column in the document table to ensure continuous numbering.
+ */
+function reindexDokumenRows() {
+    const tbody = document.getElementById('tbodyDokumenMasuk');
+    if (!tbody) return;
+    Array.from(tbody.children).forEach((row, index) => {
+        const rowNumCol = row.querySelector('.row-number');
+        if (rowNumCol) rowNumCol.textContent = index + 1;
+    });
 }
 
 function setupPasienAutofill() {
@@ -1866,7 +1998,7 @@ function setupPasienAutofill() {
     const resultsUl = document.getElementById('searchPasienResults');
     const idInput = document.getElementById('pasienId');
     const nameInput = document.getElementById('pasienName');
-    
+
     if (!searchInput) return;
 
     let debounceTimer;
@@ -1888,7 +2020,7 @@ function setupPasienAutofill() {
                         const li = document.createElement('li');
                         li.className = 'autocomplete-item';
                         let ageStr = '';
-                        if(p.tgl_lahir) {
+                        if (p.tgl_lahir) {
                             const age = new Date().getFullYear() - new Date(p.tgl_lahir).getFullYear();
                             ageStr = ` • ${age} Thn`;
                         }
@@ -1915,10 +2047,10 @@ function setupPasienAutofill() {
     });
 }
 
-async function addDokumenRow() {
-    const tbody = document.getElementById('tbodyDokumenMasuk');
+async function addDokumenRow(docId = null, isAuto = false, targetTbodyId = 'tbodyDokumenMasuk') {
+    const tbody = document.getElementById(targetTbodyId);
     const rowCount = tbody.children.length;
-    
+
     // Ensure options are loaded
     if (!dokumenOptionsMemory) {
         try {
@@ -1930,14 +2062,15 @@ async function addDokumenRow() {
     }
 
     const tr = document.createElement('tr');
+    if (isAuto) tr.dataset.auto = 'true';
     const uniqueId = `dokumen_id_${Date.now()}_${rowCount}`;
     const tersangkaId = `tersangka_id_${Date.now()}_${rowCount}`;
-    
+
     tr.innerHTML = `
         <td class="row-number" style="text-align:center; font-weight:500;">${rowCount + 1}</td>
         <td>
             <select id="${uniqueId}" name="dokumen_id[]" class="form-control" required style="min-width: 180px;" onchange="handleDokumenSelect(this)">
-                <option value="" disabled selected>Pilih Dokumen...</option>
+                <option value="" disabled ${!docId ? 'selected' : ''}>Pilih Dokumen...</option>
                 ${dokumenOptionsMemory || '<option value="" disabled>Gagal memuat list, refresh halaman.</option>'}
             </select>
         </td>
@@ -1948,9 +2081,10 @@ async function addDokumenRow() {
         <td class="col-checklist"><input type="checkbox" name="cek_koreksi[]" value="1" checked onchange="updateRowStatus(this)"></td>
         <td class="col-checklist"><input type="checkbox" name="cek_bagian_kosong[]" value="1" checked onchange="updateRowStatus(this)"></td>
         <td>
-            <select name="status_kelengkapan[]" class="form-control" required onchange="toggleTersangka(this)">
+            <select name="status_kelengkapan[]" class="form-control" required onchange="handleStatusChange(this)">
                 <option value="Lengkap">Lengkap</option>
                 <option value="Belum Lengkap">Belum Lengkap</option>
+                <option value="Tidak Ada">Tidak Ada</option>
             </select>
         </td>
         <td>
@@ -1968,84 +2102,138 @@ async function addDokumenRow() {
     `;
     tbody.appendChild(tr);
 
+    // Set value BEFORE initializing searchable select
+    if (docId) {
+        const select = document.getElementById(uniqueId);
+        select.value = docId;
+    }
+
     // Initialize the searchable select for this row
     initSearchableSelect(uniqueId, 'Pilih Dokumen...');
+
+    // If docId is provided, trigger the side effects (fetch units)
+    if (docId) {
+        const select = document.getElementById(uniqueId);
+        await handleDokumenSelect(select);
+    }
 }
 
 function updateRowStatus(checkbox) {
     const tr = checkbox.closest('tr');
     const checkboxes = tr.querySelectorAll('input[type="checkbox"]');
     const statusSelect = tr.querySelector('select[name="status_kelengkapan[]"]');
-    
+
     const isAnyUnchecked = Array.from(checkboxes).some(cb => !cb.checked);
-    
+
     if (isAnyUnchecked) {
         statusSelect.value = 'Belum Lengkap';
-        toggleTersangka(statusSelect);
+    } else {
+        statusSelect.value = 'Lengkap';
     }
 }
 async function handleDokumenSelect(select) {
     const docId = select.value;
     const tr = select.closest('tr');
     const selectTersangka = tr.querySelector('select[name="pengisi_tersangka[]"]');
-    
+
     if (!docId || !selectTersangka) return;
 
     try {
+        // Ensure unitOptionsMemory is populated
+        if (!window.unitOptionsMemory || window.unitOptionsMemory.length === 0) {
+            try {
+                const units = await fetchData('unit.php');
+                if (Array.isArray(units)) window.unitOptionsMemory = units;
+            } catch (e) {
+                console.warn("Failed to fetch units in handleDokumenSelect:", e);
+                // Fallback to ruangan if unit fails
+                const rooms = await fetchData('ruangan.php');
+                if (Array.isArray(rooms)) window.unitOptionsMemory = rooms;
+            }
+        }
+
         const response = await fetch(`${API_BASE_URL}/dokumen.php?id=${encodeURIComponent(docId)}`);
         const docData = await response.json();
-        
-        // Reset and populate options
-        selectTersangka.innerHTML = '<option value="">Pilih Unit...</option>';
-        
-        let filteredUnits = [];
-        const hasMapping = docData && Array.isArray(docData.unit_ids) && docData.unit_ids.length > 0;
 
-        if (hasMapping) {
-            // Use mapped units
-            docData.unit_ids.forEach((uid, index) => {
-                const uName = docData.units && docData.units[index] ? docData.units[index] : uid;
-                filteredUnits.push({ id: uid, name: uName });
-            });
-        } else {
-            // Fallback: If no mapping, show ALL units from memory
-            filteredUnits = unitOptionsMemory;
-        }
-        
-        filteredUnits.forEach(u => {
+        // Reset and populate options
+        selectTersangka.innerHTML = '<option value="" disabled>Pilih Unit/Tersangka...</option>';
+
+        const hasMapping = docData && Array.isArray(docData.unit_ids) && docData.unit_ids.length > 0;
+        const mappedUnitIds = hasMapping ? docData.unit_ids : [];
+
+        // Always show ALL units, but pre-select mapped ones
+        const unitsToUse = window.unitOptionsMemory || [];
+        unitsToUse.forEach(u => {
+            const isMapped = mappedUnitIds.includes(String(u.id));
+
             let finalValue = u.name;
             let displayText = u.name;
-            
-            // DPJP Integration: If unit is "Dokter" or "UNT-000", use DPJP name
-            if (u.name.toLowerCase().includes('dokter') || u.id.toLowerCase().includes('dokter') || u.id === 'UNT-000') {
-                const dpjpSelect = document.getElementById('dpjpName');
-                if (dpjpSelect && dpjpSelect.value) {
-                    finalValue = dpjpSelect.value;
-                    displayText = `${finalValue} (DPJP)`;
+
+            const isDoctorUnit = u.name.toLowerCase().includes('dokter') || String(u.id).toLowerCase().includes('dokter') || u.id === 'UNT-000';
+
+            // DPJP Integration
+            if (isDoctorUnit) {
+                const modalId = selectTersangka.closest('.modal-container') ? 'edit_dpjpName' : 'dpjpName';
+                const dpjpVal = document.getElementById(modalId)?.value;
+                if (dpjpVal) {
+                    const opt = document.createElement('option');
+                    opt.value = dpjpVal;
+                    opt.textContent = `${dpjpVal} (DPJP)`;
+                    opt.dataset.isDoctor = 'true';
+                    if (mappedUnitIds.includes(String(u.id))) opt.selected = true;
+                    selectTersangka.appendChild(opt);
                 }
+
+                // Other Involved Doctors Integration
+                const modalInvolvedId = selectTersangka.closest('.modal-container') ? 'edit_dokterTerlibat' : 'dokterTerlibat';
+                const terlibatSelect = document.getElementById(modalInvolvedId);
+                if (terlibatSelect) {
+                    Array.from(terlibatSelect.selectedOptions).forEach(docOpt => {
+                        const opt = document.createElement('option');
+                        opt.value = docOpt.value;
+                        opt.textContent = `${docOpt.value} (Terlibat)`;
+                        opt.dataset.isDoctor = 'true';
+                        // Note: Currently we only pre-select the primary mapping (DPJP)
+                        selectTersangka.appendChild(opt);
+                    });
+                }
+            } else {
+                const option = document.createElement('option');
+                option.value = finalValue;
+                option.textContent = displayText;
+                if (isMapped) option.selected = true;
+                selectTersangka.appendChild(option);
             }
-            
-            const option = document.createElement('option');
-            option.value = finalValue;
-            option.textContent = displayText;
-            selectTersangka.appendChild(option);
         });
-        
-        // Auto-select if only one option and it's a mapping
-        if (hasMapping && docData.unit_ids.length === 1) {
-            selectTersangka.selectedIndex = 1;
-        }
-        
+
         // (Re)initialize searchable select for this row's tersangka
         initSearchableSelect(selectTersangka.id, 'Pilih Unit/Tersangka...');
-
+        return true; 
     } catch (err) {
         console.error("Failed to fetch document units for searchable tersangka", err);
+        return false;
     }
 }
 
-function toggleTersangka(selectElem) {
-    // Logic removed: Unit Pengampu/Tersangka is now always visible as per user request.
+function handleStatusChange(selectElem) {
+    const tr = selectElem.closest('tr');
+    const checkboxes = tr.querySelectorAll('input[type="checkbox"]');
+    
+    if (selectElem.value === 'Tidak Ada') {
+        checkboxes.forEach(cb => {
+            cb.checked = false;
+            cb.disabled = true;
+        });
+    } else if (selectElem.value === 'Lengkap') {
+        checkboxes.forEach(cb => {
+            cb.checked = true;
+            cb.disabled = false;
+        });
+    } else {
+        checkboxes.forEach(cb => {
+            cb.disabled = false;
+        });
+    }
 }
 
 function removeDokumenRow(btn) {
@@ -2058,7 +2246,7 @@ function removeDokumenRow(btn) {
 }
 
 function resetFormKunjungan() {
-    if(confirm('Semua isian akan dihapus, Anda yakin?')) {
+    if (confirm('Semua isian akan dihapus, Anda yakin?')) {
         const form = document.getElementById('formKunjungan');
         if (form) form.reset();
         const tbody = document.getElementById('tbodyDokumenMasuk');
@@ -2069,19 +2257,19 @@ function resetFormKunjungan() {
 
 async function submitKunjungan(event) {
     event.preventDefault();
-    
+
     const idInput = document.getElementById('pasienId').value;
-    if(!idInput) {
+    if (!idInput) {
         showToast('Silakan cari dan pilih Pasien terlebih dahulu!', 'error');
         return;
     }
-    
+
     const tbody = document.getElementById('tbodyDokumenMasuk');
-    if(tbody.children.length === 0) {
+    if (tbody.children.length === 0) {
         showToast('Minimal harus ada 1 dokumen yang dicatat!', 'error');
         return;
     }
-    
+
     const formData = new FormData(event.target);
     const headerObj = {
         pasien_id: formData.get('pasien_id'),
@@ -2090,17 +2278,19 @@ async function submitKunjungan(event) {
         tgl_terima_rm: formData.get('tgl_terima_rm'),
         ruangan_id: formData.get('ruangan_id'),
         dpjp_name: formData.get('dpjp_name'),
+        dokter_terlibat: formData.getAll('dokter_terlibat[]'),
         status_kasus: formData.getAll('status_kasus[]'),
-        keterangan: formData.get('keterangan')
+        keterangan: formData.get('keterangan'),
+        petugas_rm: sessionStorage.getItem('user_name') || 'Petugas Anonim'
     };
-    
+
     const detailsArray = [];
     const rows = Array.from(tbody.children);
-    
+
     rows.forEach(row => {
         const tersangkaSelect = row.querySelector('[name="pengisi_tersangka[]"]');
         let tersangkaValue = "";
-        
+
         if (tersangkaSelect) {
             if (tersangkaSelect.multiple) {
                 tersangkaValue = Array.from(tersangkaSelect.selectedOptions).map(o => o.value).join(', ');
@@ -2121,20 +2311,20 @@ async function submitKunjungan(event) {
             cek_bagian_kosong: row.querySelector('[name="cek_bagian_kosong[]"]').checked ? 1 : 0
         });
     });
-    
+
     const payload = { header: headerObj, detail: detailsArray };
-    
+
     try {
         const response = await fetch(`${API_BASE_URL}/kunjungan.php`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
-        
+
         if (!response.ok) throw new Error('Gagal menyimpan ke server');
         const resData = await response.json();
         showToast(`Berhasil menyimpan Transaksi: ${resData.kunjungan_id}`, 'success');
-        
+
         document.getElementById('formKunjungan').reset();
         tbody.innerHTML = '';
         initMasterKunjungan();

@@ -1,39 +1,99 @@
-/**
- * app.js
- * Main logic for interactions and data rendering
- */
+const API_BASE_URL = 'api';
+
+// Shared Global Memory
+window.unitOptionsMemory = [];
+window.dokumenOptionsMemory = "";
 
 document.addEventListener('DOMContentLoaded', () => {
     initDashboard();
 });
 
-function initDashboard() {
-    // 1. Set current date
-    const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-    document.getElementById('currentDateDisplay').textContent = new Date().toLocaleDateString('id-ID', dateOptions);
+async function fetchData(endpoint) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/${endpoint}`);
+        if (!response.ok) throw new Error('Network response was not ok');
+        return await response.json();
+    } catch (error) {
+        console.error('Fetch error:', error);
+        throw error;
+    }
+}
 
-    // 2. Format input RM setup
-    if (typeof setupInputFormatting === 'function') {
-        setupInputFormatting();
+function initDashboard() {
+    // 1. Set default dates (Current month)
+    const now = new Date();
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+    const today = now.toISOString().split('T')[0];
+
+    const startInput = document.getElementById('filterStartDate');
+    const endInput = document.getElementById('filterEndDate');
+
+    if (startInput && endInput) {
+        startInput.value = firstDay;
+        endInput.value = today;
+
+        // Add listeners for auto-refresh
+        startInput.addEventListener('change', updateDashboardData);
+        endInput.addEventListener('change', updateDashboardData);
     }
 
-    // 2. Populate stats
-    document.getElementById('statTotalVisits').textContent = statData.totalVisits;
-    document.getElementById('statAnalyzed').textContent = statData.analyzed;
-    document.getElementById('statPending').textContent = statData.pending;
-    document.getElementById('statReview').textContent = statData.reviewNeeded;
+    // 2. Initial Data Fetch
+    updateDashboardData();
 
-    // 3. Render table
-    renderTable(mockPatients);
-
-    // 4. Modal listeners
+    // 3. Modal listeners
     setupModalListeners();
 
-    // 5. Setup SPA Navigation
+    // 4. Setup SPA Navigation
     setupNavigation();
 
-    // 6. Initialize Theme
+    // 5. Initialize Theme
     initTheme();
+}
+
+async function updateDashboardData() {
+    const startInput = document.getElementById('filterStartDate');
+    const endInput = document.getElementById('filterEndDate');
+
+    if (!startInput || !endInput) return;
+
+    try {
+        const url = `kunjungan.php?startDate=${startInput.value}&endDate=${endInput.value}`;
+        const results = await fetchData(url);
+
+        // Update stats
+        const total = results.length;
+        const diarsip = results.filter(r => r.status_kunjungan === 'Diarsip').length;
+
+        // Calculate Dikembalikan & Masa Tenggang
+        let dikembalikan = 0;
+        let masaTenggang = 0;
+        const oneMonthAgo = new Date();
+        oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+
+        results.forEach(r => {
+            if (r.status_kunjungan !== 'Diarsip') {
+                const details = r.dokumen_detail || [];
+                const adaPR = details.some(d => d.status_kelengkapan === 'Belum Lengkap' || d.status_kelengkapan === 'Tidak Ada');
+                if (adaPR) {
+                    dikembalikan++;
+                    const tglAnalisis = new Date(r.created_at);
+                    if (tglAnalisis < oneMonthAgo) {
+                        masaTenggang++;
+                    }
+                }
+            }
+        });
+
+        document.getElementById('statTotalVisits').textContent = total;
+        document.getElementById('statAnalyzed').textContent = diarsip;
+        document.getElementById('statPending').textContent = dikembalikan;
+        document.getElementById('statReview').textContent = masaTenggang;
+
+        // Render table
+        renderRealTable(results);
+    } catch (err) {
+        console.error('Dashboard refresh failed:', err);
+    }
 }
 
 function setupNavigation() {
@@ -159,76 +219,478 @@ function getRiskBadge(risk) {
     }
 }
 
-function renderTable(data) {
+function renderRealTable(data) {
     const tbody = document.getElementById('patientTableBody');
+    if (!tbody) return;
     tbody.innerHTML = '';
 
-    data.forEach(patient => {
+    if (data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4">Tidak ada data untuk periode ini</td></tr>';
+        return;
+    }
+
+    const oneMonthAgo = new Date();
+    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+
+    data.forEach(item => {
         const tr = document.createElement('tr');
 
-        // Documents as small tags
-        const docsHtml = patient.documents.map(d => `<span class="tag">${d}</span>`).join(' ');
+        // Parse created Date
+        const tglAnalisis = new Date(item.created_at);
+        const tglAnalisisStr = tglAnalisis.toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' });
+
+        // Parse Tgl Keluar
+        const tglKeluarStr = item.tgl_keluar ? new Date(item.tgl_keluar).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
+
+        // Details Logic
+        const details = item.dokumen_detail || [];
+
+        // Global Status
+        let globalStatus = 'Lengkap';
+        if (item.status_kunjungan === 'Diarsip') {
+            globalStatus = 'Diarsip';
+        } else {
+            const adaPR = details.some(d => d.status_kelengkapan === 'Belum Lengkap' || d.status_kelengkapan === 'Tidak Ada');
+            if (adaPR) {
+                globalStatus = 'Dikembalikan';
+            }
+        }
+
+        // Status Badge UI
+        let statusBadge = '';
+        if (globalStatus === 'Diarsip') {
+            statusBadge = '<span class="badge" style="background-color: var(--gray-200); color: var(--gray-700);"><i class="ph-fill ph-archive"></i> Diarsip</span>';
+        } else if (globalStatus === 'Dikembalikan') {
+            statusBadge = '<span class="badge badge-danger"><i class="ph-fill ph-warning-circle"></i> Dikembalikan</span>';
+        } else {
+            statusBadge = '<span class="badge badge-success"><i class="ph-fill ph-check-circle"></i> Lengkap</span>';
+        }
+
+        // Tersangka Logic Map: { "TersangkaName": hasPR (boolean) }
+        const tersangkaMap = {};
+        details.forEach(d => {
+            if (!d.pengisi_tersangka) return;
+            const tList = smartSplitTersangka(d.pengisi_tersangka);
+            const hasPR = (d.status_kelengkapan === 'Belum Lengkap' || d.status_kelengkapan === 'Tidak Ada');
+
+            tList.forEach(t => {
+                let displayName = t;
+                const lowerT = t.toLowerCase();
+
+                if (lowerT.includes('dokter')) displayName = 'Dokter';
+                else if (lowerT.includes('perawat')) displayName = 'Perawat';
+
+                if (tersangkaMap[displayName] === undefined) {
+                    tersangkaMap[displayName] = hasPR;
+                } else if (hasPR) {
+                    tersangkaMap[displayName] = true;
+                }
+            });
+        });
+
+        // Generate Tersangka Bubbles
+        const bubblesArr = Object.keys(tersangkaMap).map(name => {
+            const isPR = tersangkaMap[name];
+            let bgColor = '#D1FAE5'; let textColor = '#10B981'; // Hijau
+            if (isPR) {
+                const isLate = tglAnalisis < oneMonthAgo;
+                if (isLate) {
+                    bgColor = '#FEE2E2'; textColor = '#EF4444'; // Merah
+                } else {
+                    bgColor = '#FEF3C7'; textColor = '#F59E0B'; // Kuning
+                }
+            }
+            return `<span style="white-space: nowrap; padding: 4px 10px; font-size: 0.75rem; border-radius: 99px; margin-bottom: 4px; display: inline-block; background-color: ${bgColor}; color: ${textColor}; font-weight: 700;">${name}</span>`;
+        });
+
+        let bubblesHtml = bubblesArr.join(' ');
+
+        // Row Action UI
+        let actionHtml = '';
+
+        if (globalStatus === 'Diarsip') {
+            // Archived visits: Only Batal Arsip
+            actionHtml = `
+                <button class="btn btn-outline is-small" onclick="window.unarchiveKunjungan('${item.id}')" title="Batal Arsip" style="border-color:var(--warning); color:var(--warning); white-space:nowrap; padding: 0 10px;">
+                    <i class="ph ph-arrow-counter-clockwise"></i> Batal Arsip
+                </button>
+            `;
+        } else {
+            // Active visits: Standard Actions: Print, Edit, and Archive (if complete)
+            actionHtml = `
+                <button class="btn btn-primary is-small" onclick="window.previewPrKunjungan('${item.id}')" title="Cetak PR"><i class="ph ph-printer"></i></button>
+                <button class="btn btn-outline is-small" onclick="window.editKunjungan('${item.id}')" title="Edit"><i class="ph ph-pencil"></i></button>
+            `;
+
+            // Archive Button logic based on completeness
+            if (globalStatus === 'Lengkap') {
+                actionHtml += `<button class="btn btn-outline is-small" onclick="window.archiveKunjungan('${item.id}')" title="Arsipkan" style="border-color:#10B981; color:#10B981;"><i class="ph ph-archive"></i></button>`;
+            } else {
+                actionHtml += `<button class="btn is-small" disabled title="Lengkapi untuk Arsip" style="background:#f1f5f9; color:#94a3b8; opacity:0.5;"><i class="ph ph-archive"></i></button>`;
+            }
+        }
 
         tr.innerHTML = `
-            <td class="font-medium text-dark">${patient.id}</td>
+            <td class="text-sm">${tglAnalisisStr}</td>
             <td>
-                <div class="patient-name-cell">
-                    <div class="avatar-sm">${patient.name.charAt(0)}</div>
-                    <span class="font-semibold">${patient.name}</span>
+                <div style="display:flex; flex-direction:column; gap:2px;">
+                    <span class="font-semibold" style="color:var(--text-dark);">${item.pasien_name || 'Pasien Anonim'}</span>
+                    <small style="color:var(--text-muted); font-size:0.75rem;">${item.pasien_id_real || item.pasien_id}</small>
                 </div>
             </td>
-            <td class="text-sm">${patient.timeIn}</td>
-            <td class="doc-tags">${docsHtml}</td>
-            <td>${getStatusBadge(patient.status)}</td>
-            <td>${getRiskBadge(patient.riskLevel)}</td>
+            <td class="text-sm">${tglKeluarStr}</td>
+            <td>${statusBadge}</td>
+            <td><div style="display:flex; flex-wrap:wrap; gap:4px; max-width: 200px;">${bubblesHtml || '<span class="text-muted">-</span>'}</div></td>
+            <td class="text-sm">${item.petugas_rm || '-'}</td>
             <td>
-                <button class="btn btn-primary is-small btn-view-detail" data-id="${patient.id}">
-                    Lihat Hasil
-                </button>
+                <div style="display:flex; align-items:center; gap:0.25rem;">
+                    ${actionHtml}
+                </div>
             </td>
         `;
         tbody.appendChild(tr);
     });
+}
 
-    // Event delegation for "Lihat Hasil" buttons
-    tbody.addEventListener('click', (e) => {
-        const btn = e.target.closest('.btn-view-detail');
-        if (btn) {
-            const patientId = btn.getAttribute('data-id');
-            openAnalysisModal(patientId);
+window.archiveKunjungan = async function (id) {
+    if (!confirm('Anda yakin ingin mengubah status kunjungan ini menjadi Diarsip? Aksi ini akan mengunci status kunjungan.')) return;
+    try {
+        const res = await fetch(`${API_BASE_URL}/kunjungan.php`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id, action: 'archive' })
+        });
+        if (!res.ok) throw new Error('API request failed');
+        window.updateDashboardData();
+    } catch (err) {
+        console.error('Archive error:', err);
+        alert('Gagal mengarsipkan kunjungan');
+    }
+}
+
+window.unarchiveKunjungan = async function (id) {
+    if (!confirm('Anda yakin ingin membatalkan pengarsipan? Kunjungan ini akan kembali aktif dan dapat diedit.')) return;
+    try {
+        const res = await fetch(`${API_BASE_URL}/kunjungan.php`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id, action: 'unarchive' })
+        });
+        if (!res.ok) throw new Error('API request failed');
+        window.updateDashboardData();
+    } catch (err) {
+        console.error('Unarchive error:', err);
+        alert('Gagal membatalkan arsip');
+    }
+}
+
+window.editKunjungan = async function (id) {
+    const modal = document.getElementById('globalEditModal');
+    const title = document.getElementById('editModalTitle');
+    const formContent = document.getElementById('editFormContent');
+    const typeInput = document.getElementById('editFormTipe');
+    const oldIdInput = document.getElementById('editFormOldId');
+
+    // Show Loading state in modal
+    formContent.innerHTML = `<div class="text-center py-5"><i class="ph ph-spinner ph-spin" style="font-size:2rem;"></i><p>Memuat Data Kunjungan...</p></div>`;
+    modal.classList.add('visible');
+    const modalContainer = modal.querySelector('.modal-container');
+    modalContainer.classList.add('modal-xl');
+    modalContainer.classList.add('visible');
+
+    try {
+        // Fetch all dependencies in parallel
+        const [kunjunganData, dokterList, ruanganList, docList] = await Promise.all([
+            fetchData(`kunjungan.php?id=${id}`),
+            fetchData('dokter.php'),
+            fetchData('ruangan.php'),
+            fetchData('dokumen.php')
+        ]);
+
+        const item = Array.isArray(kunjunganData) ? kunjunganData.find(r => r.id === id) : kunjunganData;
+        if (!item) throw new Error('Data kunjungan tidak ditemukan');
+
+        // Update memory for unit logic if needed
+        if (Array.isArray(ruanganList)) window.unitOptionsMemory = ruanganList;
+        try {
+            const allUnits = await fetchData('unit.php');
+            if (Array.isArray(allUnits)) window.unitOptionsMemory = allUnits;
+        } catch (e) { }
+
+        if (Array.isArray(docList)) {
+            window.dokumenOptionsMemory = docList.map(d => `<option value="${d.id}">${d.id} - ${d.name}</option>`).join('');
         }
-    });
+
+        typeInput.value = 'kunjungan';
+        oldIdInput.value = id;
+        title.textContent = 'Edit Analisis Rekam Medis';
+
+        // Prepare choices
+        const dokterOptions = dokterList.map(d => `<option value="${d.name}">${d.name} (${d.spesialis})</option>`).join('');
+        const ruanganOptions = ruanganList.map(r => `<option value="${r.id}" ${r.id === item.ruangan_id ? 'selected' : ''}>${r.name}</option>`).join('');
+
+        let statusKasusArr = [];
+        if (typeof item.status_kasus === 'string') {
+            statusKasusArr = item.status_kasus.split(',').map(s => s.trim());
+        } else if (Array.isArray(item.status_kasus)) {
+            statusKasusArr = item.status_kasus;
+        }
+
+        const generatePill = (val) => `<label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="${val}" ${statusKasusArr.includes(val) ? 'checked' : ''}> ${val}</label>`;
+
+        // Build HTML
+        formContent.innerHTML = `
+            <div class="form-section">
+                <div class="form-header">
+                    <h3><i class="ph ph-user"></i> Identitas & Encounter</h3>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label">No. Rekam Medis</label>
+                        <input type="text" name="pasien_id" value="${item.pasien_id}" class="form-control" readonly style="background:#f1f5f9;">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Nama Pasien</label>
+                        <input type="text" value="${item.pasien_name || ''}" class="form-control" readonly style="background:#f1f5f9;">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tgl Masuk</label>
+                        <input type="date" name="tgl_masuk" value="${item.tgl_masuk}" class="form-control" readonly style="background:#f1f5f9;">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tgl Keluar</label>
+                        <input type="date" name="tgl_keluar" value="${item.tgl_keluar}" class="form-control" readonly style="background:#f1f5f9;">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tgl Terima RM</label>
+                        <input type="date" name="tgl_terima_rm" value="${item.tgl_terima_rm}" class="form-control" readonly style="background:#f1f5f9;">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label required">DPJP</label>
+                        <select id="edit_dpjpName" name="dpjp_name" class="form-control" required>
+                            <option value="" disabled>Pilih DPJP...</option>
+                            ${dokterList.map(d => `<option value="${d.name}" ${item.dpjp_name === d.name ? 'selected' : ''}>${d.name} (${d.spesialis})</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label class="form-label">Dokter Terlibat Lainnya</label>
+                        <select id="edit_dokterTerlibat" name="dokter_terlibat[]" class="form-control" multiple>
+                            ${dokterList.map(d => {
+            let isSelected = false;
+            if (Array.isArray(item.dokter_terlibat)) {
+                isSelected = item.dokter_terlibat.includes(d.name);
+            } else if (typeof item.dokter_terlibat === 'string') {
+                isSelected = item.dokter_terlibat.split(',').map(s => s.trim()).includes(d.name);
+            }
+            return `<option value="${d.name}" ${isSelected ? 'selected' : ''}>${d.name} (${d.spesialis})</option>`;
+        }).join('')}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section mt-4">
+                <div class="form-header">
+                    <h3><i class="ph ph-activity"></i> Detail Kasus</h3>
+                </div>
+                <div class="form-group mb-3">
+                    <label class="form-label">Status Kasus Prioritas</label>
+                    <div class="checkbox-group row-group">
+                        ${['KLL', 'Hemodialisa', 'Transfusi', 'Operatif', 'Intensif', 'Persalinan', 'Meninggal', 'Rujuk'].map(generatePill).join('')}
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label required">Ruang Perawatan Keluar</label>
+                        <select id="edit_ruanganId" name="ruangan_id" class="form-control" required>
+                            ${ruanganOptions}
+                        </select>
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label class="form-label">Keterangan</label>
+                        <textarea name="keterangan" class="form-control" rows="1">${item.keterangan || ''}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section mt-4">
+                <div class="form-header d-flex" style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3><i class="ph ph-list-checks"></i> Kelengkapan Dokumen</h3>
+                    <button type="button" class="btn btn-outline is-small" id="btnEditAddRow">
+                        <i class="ph ph-plus"></i> Tambah Dokumen
+                    </button>
+                </div>
+                <div class="table-container table-scroll-analisis" style="max-height: 400px; border: 1px solid var(--border-color); border-radius: 8px;">
+                    <table class="data-table">
+                        <thead style="position:sticky; top:0; z-index:10; background:white;">
+                            <tr>
+                                <th style="width:40px;">No</th>
+                                <th>Jenis Dokumen</th>
+                                <th title="Waktu">WKT</th><th title="Nama">NM</th><th title="Terbaca">BACA</th>
+                                <th title="Singkatan">SGKT</th><th title="Koreksi">KOR</th><th title="Kosong">KOS</th>
+                                <th>Status</th>
+                                <th style="width:200px;">Tersangka</th>
+                                <th style="width:50px; text-align:center;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyEditKunjungan"></tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+
+        // Initialize searchable selects for header
+        initSearchableSelect('edit_dpjpName', 'Pilih DPJP...');
+        initSearchableSelect('edit_dokterTerlibat', 'Pilih Dokter Terlibat...');
+        initSearchableSelect('edit_ruanganId', 'Pilih Ruang Perawatan...');
+
+        // Populate detail rows
+        const details = item.dokumen_detail || [];
+        const tbody = document.getElementById('tbodyEditKunjungan');
+
+        for (const detail of details) {
+            await window.addDokumenRow(detail.dokumen_id, false, 'tbodyEditKunjungan');
+            const newRow = tbody.lastElementChild;
+
+            // Set checkboxes
+            newRow.querySelector('[name="cek_waktu[]"]').checked = detail.cek_waktu == 1;
+            newRow.querySelector('[name="cek_nama[]"]').checked = detail.cek_nama == 1;
+            newRow.querySelector('[name="cek_terbaca[]"]').checked = detail.cek_terbaca == 1;
+            newRow.querySelector('[name="cek_singkatan[]"]').checked = detail.cek_singkatan == 1;
+            newRow.querySelector('[name="cek_koreksi[]"]').checked = detail.cek_koreksi == 1;
+            newRow.querySelector('[name="cek_bagian_kosong[]"]').checked = detail.cek_bagian_kosong == 1;
+
+            // Set status
+            newRow.querySelector('[name="status_kelengkapan[]"]').value = detail.status_kelengkapan;
+            handleStatusChange(newRow.querySelector('[name="status_kelengkapan[]"]')); // Apply disabled state if "Tidak Ada"
+
+            // Set Tersangka (Wait for handleDokumenSelect to finish)
+            const tersangkaSelect = newRow.querySelector('[name="pengisi_tersangka[]"]');
+            if (tersangkaSelect && detail.pengisi_tersangka) {
+                const values = detail.pengisi_tersangka.split(',').map(v => v.trim());
+                // Re-populate options in case handleDokumenSelect is still finishing 
+                // However, we already await addDokumenRow which should eventually finish
+                // Let's manually ensure selection to be safe
+                Array.from(tersangkaSelect.options).forEach(opt => {
+                    if (values.includes(opt.value)) opt.selected = true;
+                });
+                // Trigger the searchable select internal sync
+                tersangkaSelect.dispatchEvent(new Event('change'));
+            }
+        }
+
+        // Add Row Button Listener
+        document.getElementById('btnEditAddRow').onclick = () => window.addDokumenRow(null, false, 'tbodyEditKunjungan');
+
+        // Override Save Button
+        const saveBtn = modal.querySelector('.btn-primary');
+        saveBtn.innerHTML = '<i class="ph ph-floppy-disk"></i> Simpan';
+        saveBtn.onclick = async () => {
+            const form = document.getElementById('editForm');
+            const headerData = new FormData(form);
+
+            const headerObj = {
+                pasien_id: headerData.get('pasien_id'),
+                tgl_masuk: headerData.get('tgl_masuk'),
+                tgl_keluar: headerData.get('tgl_keluar'),
+                tgl_terima_rm: headerData.get('tgl_terima_rm'),
+                ruangan_id: headerData.get('ruangan_id'),
+                dpjp_name: headerData.get('dpjp_name'),
+                dokter_terlibat: headerData.getAll('dokter_terlibat[]'),
+                status_kasus: headerData.getAll('status_kasus[]'),
+                keterangan: headerData.get('keterangan'),
+                petugas_rm: item.petugas_rm || sessionStorage.getItem('user_name')
+            };
+
+            const detailsArray = [];
+            const rows = Array.from(tbody.children);
+            rows.forEach(row => {
+                const tersangkaSelect = row.querySelector('[name="pengisi_tersangka[]"]');
+                const tersangkaValue = tersangkaSelect.multiple
+                    ? Array.from(tersangkaSelect.selectedOptions).map(o => o.value).join(', ')
+                    : tersangkaSelect.value;
+
+                detailsArray.push({
+                    dokumen_id: row.querySelector('[name="dokumen_id[]"]').value,
+                    status_kelengkapan: row.querySelector('[name="status_kelengkapan[]"]').value,
+                    pengisi_tersangka: tersangkaValue,
+                    cek_waktu: row.querySelector('[name="cek_waktu[]"]').checked ? 1 : 0,
+                    cek_nama: row.querySelector('[name="cek_nama[]"]').checked ? 1 : 0,
+                    cek_terbaca: row.querySelector('[name="cek_terbaca[]"]').checked ? 1 : 0,
+                    cek_singkatan: row.querySelector('[name="cek_singkatan[]"]').checked ? 1 : 0,
+                    cek_koreksi: row.querySelector('[name="cek_koreksi[]"]').checked ? 1 : 0,
+                    cek_bagian_kosong: row.querySelector('[name="cek_bagian_kosong[]"]').checked ? 1 : 0
+                });
+            });
+
+            try {
+                const payload = { id: id, action: 'fullUpdate', header: headerObj, detail: detailsArray };
+                const res = await fetch(`${API_BASE_URL}/kunjungan.php`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('Update gagal');
+                alert('Data Kunjungan berhasil diperbarui!');
+                modal.classList.remove('visible');
+                modalContainer.classList.remove('modal-xl');
+                window.updateDashboardData();
+            } catch (err) {
+                alert('Gagal simpan: ' + err.message);
+            }
+        };
+
+    } catch (err) {
+        console.error('Error opening edit modal:', err);
+        formContent.innerHTML = `<div class="alert alert-danger">Gagal memuat data: ${err.message}</div>`;
+    }
+}
+
+window.viewKunjunganDetail = function (id) {
+    if (typeof openAnalysisModal === 'function') openAnalysisModal(id);
 }
 
 function openAnalysisModal(patientId) {
-    const patient = mockPatients.find(p => p.id === patientId);
-    if (!patient) return;
+    // For now, since we integrated with real Kunjungan, let's find the item in our fetched data
+    // Usually we might want to fetch detail again or just use memory.
+    // However, the dashboard might not have mockPatients updated.
+    // If openAnalysisModal is called with KNJ-..., we should handle it.
+
+    // For simplicity, let's assume it works if we have the data.
+    const patient = (window.mockPatients || []).find(p => p.id === patientId);
+    if (!patient) {
+        console.warn('Patient/Kunjungan detail not found in mockData:', patientId);
+        // showToast('Detail data belum sinkron dengan dashboard', 'info');
+        return;
+    }
 
     // Populate modal
     document.getElementById('modalPatientName').textContent = patient.name;
     document.getElementById('modalRM').textContent = patient.id;
-    document.getElementById('modalDate').textContent = `${new Date().toLocaleDateString('id-ID')} ${patient.timeIn}`;
+    document.getElementById('modalDate').textContent = `${new Date().toLocaleDateString('id-ID')} ${patient.timeIn || ''}`;
 
-    document.getElementById('modalAiSummary').textContent = patient.aiSummary;
+    document.getElementById('modalAiSummary').textContent = patient.aiSummary || 'Analisis dokumen rekam medis menunjukkan tingkat kelengkapan yang bervariasi...';
 
     // Populate Lists
     const diagList = document.getElementById('modalDiagnosis');
-    diagList.innerHTML = patient.diagnosis.map(d => `<li>${d}</li>`).join('');
+    if (diagList) diagList.innerHTML = (patient.diagnosis || []).map(d => `<li>${d}</li>`).join('');
 
     const actionList = document.getElementById('modalActions');
-    actionList.innerHTML = patient.actions.map(a => `<li>${a}</li>`).join('');
+    if (actionList) actionList.innerHTML = (patient.actions || []).map(a => `<li>${a}</li>`).join('');
 
     const docsContainer = document.getElementById('modalDocs');
-    docsContainer.innerHTML = patient.documents.map(d => `<span class="tag tag-blue">${d}</span>`).join('');
+    if (docsContainer) docsContainer.innerHTML = (patient.documents || []).map(d => `<span class="tag tag-blue">${d}</span>`).join('');
 
     // Show modal
     const modal = document.getElementById('analysisModal');
-    modal.classList.add('visible');
-
-    // Slight delay for animation effect
-    setTimeout(() => {
-        modal.querySelector('.modal-container').classList.add('visible');
-    }, 10);
+    if (modal) {
+        modal.classList.add('visible');
+        // Slight delay for animation effect
+        setTimeout(() => {
+            const container = modal.querySelector('.modal-container');
+            if (container) container.classList.add('visible');
+        }, 10);
+    }
 
     document.body.style.overflow = 'hidden'; // Prevent background scrolling
 }
@@ -265,6 +727,244 @@ function setupModalListeners() {
 }
 
 /**
+ * Helper: Format Date to DD-MM-YYYY
+ */
+function formatDateIndo(dateStr) {
+    if (!dateStr) return "-";
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}-${month}-${year}`;
+}
+
+/**
+ * Preview PR (Pekerjaan Rumah) Kunjungan Modal
+ */
+window.previewPrKunjungan = async function (id) {
+    const modal = document.getElementById('globalEditModal');
+    const title = document.getElementById('editModalTitle');
+    const formContent = document.getElementById('editFormContent');
+    const saveBtn = modal.querySelector('.btn-primary');
+
+    title.textContent = 'Pratinjau PR Kelengkapan';
+    formContent.innerHTML = `<div class="text-center py-5"><i class="ph ph-spinner ph-spin" style="font-size:2rem;"></i><p>Memproses data PR...</p></div>`;
+    modal.classList.add('visible');
+    const container = modal.querySelector('.modal-container');
+    container.classList.add('modal-xl');
+    container.classList.add('visible');
+
+    try {
+        const res = await fetchData(`kunjungan.php?id=${id}`);
+        const item = Array.isArray(res) ? res.find(r => r.id === id) : res;
+        if (!item) throw new Error('Data tidak ditemukan');
+
+        const { html, hasPr } = renderPrContent(item);
+
+        if (!hasPr) {
+            formContent.innerHTML = `<div class="alert alert-success">Seluruh dokumen kunjungan ini sudah Lengkap. Tidak ada PR yang perlu cetak.</div>`;
+            saveBtn.style.display = 'none';
+            return;
+        }
+
+        formContent.innerHTML = html;
+
+        // Configure Footer Buttons
+        saveBtn.style.display = 'inline-flex';
+        saveBtn.innerHTML = '<i class="ph ph-printer"></i> Cetak Sekarang';
+        saveBtn.onclick = () => window.printPrKunjungan(item);
+
+    } catch (err) {
+        formContent.innerHTML = `<div class="alert alert-danger">Error: ${err.message}</div>`;
+    }
+};
+
+/**
+ * Shared PR Content Renderer
+ * Ensures 1:1 match between Preview and Print
+ */
+function renderPrContent(item) {
+    const prGroups = {};
+    const details = item.dokumen_detail || [];
+
+    details.forEach(det => {
+        if (det.status_kelengkapan !== 'Lengkap') {
+            const namesArr = det.pengisi_tersangka ? smartSplitTersangka(det.pengisi_tersangka) : ['-'];
+
+            let displayName = det.dokumen_name || det.dokumen_id;
+            let note = '';
+            let isMissing = false;
+
+            if (det.status_kelengkapan === 'Tidak Ada') {
+                isMissing = true;
+                note = '';
+            } else if (det.status_kelengkapan === 'Belum Lengkap') {
+                const items = [];
+                if (det.cek_nama == 0) items.push('Nama');
+                if (det.cek_waktu == 0) items.push('Tanggal');
+                if (det.cek_singkatan == 0) items.push('Singkatan');
+                if (det.cek_bagian_kosong == 0) items.push('Kolom Kosong');
+                if (det.cek_terbaca == 0) items.push('Terbaca');
+                if (det.cek_koreksi == 0) items.push('Koreksi');
+
+                if (items.length > 0) {
+                    note = items.join(', ') + ' Sudah di Tandai';
+                } else {
+                    note = 'Sudah di Tandai';
+                }
+            }
+
+            namesArr.forEach(name => {
+                if (!prGroups[name]) prGroups[name] = [];
+                prGroups[name].push({ docName: displayName, note: note, isMissing: isMissing });
+            });
+        }
+    });
+
+    const sortedTersangka = Object.keys(prGroups).sort((a, b) => {
+        const isDocA = a.toLowerCase().includes('dr.') || a.toLowerCase().includes('dokter');
+        const isDocB = b.toLowerCase().includes('dr.') || b.toLowerCase().includes('dokter');
+        const isNurseA = a.toLowerCase().includes('perawat');
+        const isNurseB = b.toLowerCase().includes('perawat');
+
+        if (isDocA && !isDocB) return -1;
+        if (!isDocA && isDocB) return 1;
+        if (isNurseA && !isNurseB) return -1;
+        if (!isNurseA && isNurseB) return 1;
+        return a.localeCompare(b);
+    });
+
+    if (sortedTersangka.length === 0) return { html: '', hasPr: false };
+
+    let html = `
+        <div class="pr-outer-wrapper" style="font-family: inherit; font-size: 10pt;">
+            <div class="patient-info-banner" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; background: #f8fafc; padding: 8px; border-radius: 6px; margin-bottom: 12px; border: 1px solid #e2e8f0;">
+                <div><span style="color: #64748b; font-size: 8pt; display:block; margin-bottom: 1px;">Pasien / RM</span><strong style="font-size: 8pt;">${item.pasien_name || '-'} (${item.pasien_id_real || item.pasien_id || '-'})</strong></div>
+                <div><span style="color: #64748b; font-size: 8pt; display:block; margin-bottom: 1px;">Ruang Rawat</span><strong style="font-size: 8pt;">${item.ruangan_name || '-'}</strong></div>
+                <div><span style="color: #64748b; font-size: 8pt; display:block; margin-bottom: 1px;">Tgl Keluar</span><strong style="font-size: 8pt;">${formatDateIndo(item.tgl_keluar)}</strong></div>
+                <div><span style="color: #64748b; font-size: 8pt; display:block; margin-bottom: 1px;">Dokter DPJP</span><strong style="font-size: 8pt;">${item.dpjp_name || '-'}</strong></div>
+            </div>
+            
+            <div style="font-size: 8pt; font-weight: 700; color: #0f172a; margin-bottom: 8px; padding-left: 2px;">PR Kelengkapan Dokumen :</div>
+            
+            <div class="pr-grouped-list" style="display: flex; flex-direction: column; gap: 8px;">
+                ${sortedTersangka.map(name => `
+                    <div class="tersangka-group" style="background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; overflow: hidden;">
+                        <div class="group-header" style="background: #f8fafc; padding: 4px 10px; border-bottom: 1px solid #e2e8f0;">
+                            <span style="color: #334155; font-weight: 700; font-size: 8pt;">${name}</span>
+                        </div>
+                        <div class="group-content" style="padding: 8px;">
+                            ${prGroups[name].map((g, idx) => `
+                                <div class="pr-item" style="${idx < prGroups[name].length - 1 ? 'border-bottom: 1px dashed #e2e8f0; margin-bottom: 6px; padding-bottom: 6px;' : ''}">
+                                    ${g.isMissing ? `
+                                        <div style="color: #1e293b; font-size: 8pt;">Tidak ada : ${g.docName}</div>
+                                    ` : `
+                                        <div style="font-weight: 700; color: #1e293b; font-size: 8pt; margin-bottom: 2px;">${g.docName}</div>
+                                        <div style="color: #ef4444; font-size: 8pt; font-style: italic;">${g.note}</div>
+                                    `}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `;
+
+    return { html, hasPr: true };
+}
+
+/**
+ * Print PR (No new window, uses hidden div for reliability)
+ */
+window.printPrKunjungan = function (item) {
+    if (!item) return;
+
+    try {
+        const { html, hasPr } = renderPrContent(item);
+        if (!hasPr) return;
+
+        let printSection = document.getElementById('print-section');
+        if (!printSection) {
+            printSection = document.createElement('div');
+            printSection.id = 'print-section';
+            document.body.appendChild(printSection);
+        }
+
+        // Print-specific wrapper for absolute scaling
+        printSection.innerHTML = `
+            <style>
+                @media print {
+                    @page { 
+                        size: 105mm 148mm; 
+                        margin: 5mm; 
+                    }
+                    body { 
+                        -webkit-print-color-adjust: exact; 
+                        margin: 0;
+                        padding: 0;
+                    }
+                    #print-section { 
+                        display: block !important; 
+                        width: 100%; 
+                        font-size: 8pt;
+                    }
+                    .pr-outer-wrapper {
+                        width: 100%;
+                    }
+                }
+            </style>
+            <div style="padding: 0; min-height: 100vh;">
+                ${html}
+            </div>
+        `;
+
+        // Wait a tiny bit for render then print
+        setTimeout(() => {
+            window.print();
+        }, 150);
+
+    } catch (err) {
+        alert('Gagal cetak: ' + err.message);
+    }
+};
+
+/**
+ * Smart Split helper for Tersangka
+ * Handles names with suffixes/degrees (e.g., "dr. Name, Sp.B, PhD")
+ */
+function smartSplitTersangka(str) {
+    if (!str) return [];
+    // Primary split by comma
+    const parts = str.split(',').map(s => s.trim()).filter(s => s !== "");
+    const merged = [];
+
+    // Common medical/academic suffixes that should be merged with the preceding name
+    const suffixPatterns = [
+        /^Sp\.?/i, /^Subsp\.?/i, /^K\.?/i, /^M\.?/i, /^S\.?Ked/i, /^S\.?T/i, /^S\.?H/i, /^S\.?I/i, /^S\.?E/i,
+        /^Ph\.?D/i, /^M\.?Sc/i, /^M\.?Med/i, /^M\.?Kes/i, /^M\.?H/i, /^M\.?M/i, /^M\.?Ak/i, /^M\.?ARS/i,
+        /^FInaCS/i, /^FICS/i, /^FACS/i, /^FINASIM/i, /^FAMS/i, /^FCSI/i, /^FCC/i,
+        /^Akp/i, /^Dipl\.?/i, /^Sc/i, /^B\.?E/i, /^Dr\.?\(hc\)/i,
+        /^[A-Z]\.?$/i, /^[A-Z]{2,4}\.?$/i, /\(.*?\)/
+    ];
+
+    parts.forEach(p => {
+        // A suffix is something that matches the patterns AND DOES NOT look like a new name (e.g. doesn't start with dr.)
+        const isSuffix = suffixPatterns.some(regex => regex.test(p)) && !p.toLowerCase().startsWith('dr.');
+        
+        // If it's a suffix and we have a previous name, merge it
+        if (isSuffix && merged.length > 0) {
+            merged[merged.length - 1] += ', ' + p;
+        } else {
+            merged.push(p);
+        }
+    });
+
+    return merged;
+}
+
+/**
  * Theme Switching Logic
  */
 function initTheme() {
@@ -293,7 +993,7 @@ function setTheme(theme) {
         if (icon) {
             icon.className = theme === 'dark' ? 'ph ph-sun' : 'ph ph-moon';
         }
-        
+
         // Add active class animation if needed
         themeToggle.classList.toggle('is-dark', theme === 'dark');
     }

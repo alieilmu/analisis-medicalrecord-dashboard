@@ -24,8 +24,10 @@ $data = json_decode(file_get_contents("php://input"));
 
 switch ($method) {
     case 'GET':
+        $categoryFilter = isset($_GET['categories']) ? $_GET['categories'] : null;
+        
         if (isset($_GET['id'])) {
-            $stmt = $conn->prepare("SELECT d.id, d.name, d.unit_id, unit.name as unit_name, d.created_at FROM dokumen d LEFT JOIN unit unit ON d.unit_id = unit.id WHERE d.id = :id");
+            $stmt = $conn->prepare("SELECT d.id, d.name, d.unit_id, d.category, unit.name as unit_name, d.created_at FROM dokumen d LEFT JOIN unit unit ON d.unit_id = unit.id WHERE d.id = :id");
             $stmt->bindParam(':id', $_GET['id']);
             $stmt->execute();
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -46,8 +48,19 @@ switch ($method) {
             }
         }
         else {
-            $stmt = $conn->prepare("SELECT d.id, d.name, d.unit_id, unit.name as unit_name, d.created_at FROM dokumen d LEFT JOIN unit unit ON d.unit_id = unit.id ORDER BY d.created_at DESC");
-            $stmt->execute();
+            $sql = "SELECT d.id, d.name, d.unit_id, d.category, unit.name as unit_name, d.created_at FROM dokumen d LEFT JOIN unit unit ON d.unit_id = unit.id";
+            $params = [];
+            
+            if ($categoryFilter) {
+                $categories = explode(',', $categoryFilter);
+                $placeholders = str_repeat('?,', count($categories) - 1) . '?';
+                $sql .= " WHERE d.category IN ($placeholders)";
+                $params = $categories;
+            }
+            
+            $sql .= " ORDER BY d.id ASC";
+            $stmt = $conn->prepare($sql);
+            $stmt->execute($params);
             $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
             // For each document, fetch its multi-units
@@ -69,12 +82,13 @@ switch ($method) {
         if (!empty($data->id) && !empty($data->name)) {
             $conn->beginTransaction();
             try {
-                $stmt = $conn->prepare("INSERT INTO dokumen (id, name, unit_id) VALUES (:id, :name, :unit_id)");
+                $stmt = $conn->prepare("INSERT INTO dokumen (id, name, unit_id, category) VALUES (:id, :name, :unit_id, :category)");
                 $stmt->bindParam(':id', $data->id);
                 $stmt->bindParam(':name', $data->name);
                 // backward compatibility for some time
                 $firstUnit = !empty($data->unit_ids) ? $data->unit_ids[0] : null;
                 $stmt->bindParam(':unit_id', $firstUnit);
+                $stmt->bindParam(':category', $data->category);
                 $stmt->execute();
 
                 if (!empty($data->unit_ids)) {
@@ -103,11 +117,12 @@ switch ($method) {
         if (!empty($data->id) && !empty($data->name)) {
             $conn->beginTransaction();
             try {
-                $stmt = $conn->prepare("UPDATE dokumen SET name = :name, unit_id = :unit_id WHERE id = :id");
+                $stmt = $conn->prepare("UPDATE dokumen SET name = :name, unit_id = :unit_id, category = :category WHERE id = :id");
                 $stmt->bindParam(':id', $data->id);
                 $stmt->bindParam(':name', $data->name);
                 $firstUnit = !empty($data->unit_ids) ? $data->unit_ids[0] : null;
                 $stmt->bindParam(':unit_id', $firstUnit);
+                $stmt->bindParam(':category', $data->category);
                 $stmt->execute();
 
                 // Refresh mapping

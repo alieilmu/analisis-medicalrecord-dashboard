@@ -19,6 +19,9 @@ try {
     switch ($method) {
         case 'GET':
             // Fetch Kunjungan with Pasien and Ruangan details
+            $startDate = $_GET['startDate'] ?? null;
+            $endDate = $_GET['endDate'] ?? null;
+            
             $query = "
                 SELECT 
                     k.*, 
@@ -28,12 +31,45 @@ try {
                 FROM kunjungan_rm k
                 LEFT JOIN pasien p ON k.pasien_id = p.id
                 LEFT JOIN ruangan r ON k.ruangan_id = r.id
-                ORDER BY k.created_at DESC
+                WHERE 1=1
             ";
-            $stmt = $db->query($query);
+            
+            $params = [];
+            if ($startDate && $endDate) {
+                // Filter by created_at (Tanggal Dokumen Dianalisis) as requested
+                $query .= " AND DATE(k.created_at) BETWEEN ? AND ?";
+                $params[] = $startDate;
+                $params[] = $endDate;
+            }
+            
+            $query .= " ORDER BY k.created_at DESC";
+            
+            $stmt = $db->prepare($query);
+            $stmt->execute($params);
             $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
-            // For each result, also fetch its document details? (Maybe lazy load or get count)
+            $stmtDetail = $db->prepare("
+                SELECT 
+                    kd.*, 
+                    d.name AS dokumen_name 
+                FROM kelengkapan_dokumen kd
+                LEFT JOIN dokumen d ON kd.dokumen_id = d.id 
+                WHERE kd.kunjungan_id = ?
+            ");
+            
+            foreach ($results as &$row) {
+                // Ensure array fields are decoded if they were json (though we used impled strings in PUT)
+                // If they are regular strings, json_decode will return null, so we handle it.
+                $decodedKasus = json_decode($row['status_kasus'] ?? '[]', true);
+                $row['status_kasus'] = $decodedKasus !== null ? $decodedKasus : $row['status_kasus'];
+                
+                $decodedDokter = json_decode($row['dokter_terlibat'] ?? '[]', true);
+                $row['dokter_terlibat'] = $decodedDokter !== null ? $decodedDokter : $row['dokter_terlibat'];
+                
+                $stmtDetail->execute([$row['id']]);
+                $row['dokumen_detail'] = $stmtDetail->fetchAll(PDO::FETCH_ASSOC);
+            }
+            
             echo json_encode($results);
             break;
             
@@ -66,11 +102,12 @@ try {
             
             $stmtHeader = $db->prepare("
                 INSERT INTO kunjungan_rm 
-                (id, pasien_id, tgl_masuk, tgl_keluar, tgl_terima_rm, status_kasus, ruangan_id, dpjp_name, keterangan) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (id, pasien_id, tgl_masuk, tgl_keluar, tgl_terima_rm, status_kasus, ruangan_id, dpjp_name, dokter_terlibat, keterangan, petugas_rm, status_kunjungan) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Baru')
             ");
             
             $statusKasusJson = isset($header['status_kasus']) ? json_encode($header['status_kasus']) : '[]';
+            $dokterTerlibatJson = isset($header['dokter_terlibat']) ? json_encode($header['dokter_terlibat']) : '[]';
             
             $stmtHeader->execute([
                 $newKunjunganId,
@@ -81,7 +118,9 @@ try {
                 $statusKasusJson,
                 $header['ruangan_id'],
                 $header['dpjp_name'] ?? null,
-                $header['keterangan'] ?? ''
+                $dokterTerlibatJson,
+                $header['keterangan'] ?? '',
+                $header['petugas_rm'] ?? 'Anonymous'
             ]);
             
             // Insert Detail (Kelengkapan Dokumen)
@@ -115,9 +154,93 @@ try {
             break;
             
         case 'PUT':
-            // For now, minimal update or just accept it works.
+            // Allow update of status_kunjungan (e.g. "Diarsip")
             $data = json_decode(file_get_contents('php://input'), true);
-            throw new Exception("PUT method mapping is complex for Header+Detail. Not implemented yet.");
+            if (!isset($data['id'])) throw new Exception('ID Kunjungan is required');
+            
+            if (isset($data['action']) && $data['action'] === 'archive') {
+                $stmt = $db->prepare("UPDATE kunjungan_rm SET status_kunjungan = 'Diarsip' WHERE id = ?");
+                $stmt->execute([$data['id']]);
+                echo json_encode(['success' => true, 'message' => 'Kunjungan diarsipkan']);
+                break;
+            }
+
+            if (isset($data['action']) && $data['action'] === 'unarchive') {
+                $stmt = $db->prepare("UPDATE kunjungan_rm SET status_kunjungan = 'Baru' WHERE id = ?");
+                $stmt->execute([$data['id']]);
+                echo json_encode(['success' => true, 'message' => 'Kunjungan berhasil dibatalkan arsip']);
+                break;
+            }
+
+            if (isset($data['action']) && $data['action'] === 'fullUpdate') {
+                $header = $data['header'];
+                $details = $data['detail'];
+                
+                $db->beginTransaction();
+                try {
+                    // Update header (keeping RM and Dates immutable as requested)
+                    $stmt = $db->prepare("UPDATE kunjungan_rm SET 
+                                            ruangan_id = ?, 
+                                            dpjp_name = ?, 
+                                            dokter_terlibat = ?, 
+                                            status_kasus = ?, 
+                                            keterangan = ? 
+                                          WHERE id = ?");
+                    $stmt->execute([
+                        $header['ruangan_id'],
+                        $header['dpjp_name'],
+                        is_array($header['dokter_terlibat']) ? implode(', ', $header['dokter_terlibat']) : $header['dokter_terlibat'],
+                        is_array($header['status_kasus']) ? implode(', ', $header['status_kasus']) : $header['status_kasus'],
+                        $header['keterangan'] ?? '',
+                        $data['id']
+                    ]);
+
+                    // Refresh details
+                    $stmtDelete = $db->prepare("DELETE FROM kelengkapan_dokumen WHERE kunjungan_id = ?");
+                    $stmtDelete->execute([$data['id']]);
+
+                    $stmtInsert = $db->prepare("INSERT INTO kelengkapan_dokumen 
+                        (kunjungan_id, dokumen_id, status_kelengkapan, pengisi_tersangka, cek_waktu, cek_nama, cek_terbaca, cek_singkatan, cek_koreksi, cek_bagian_kosong) 
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                    
+                    foreach ($details as $row) {
+                        $stmtInsert->execute([
+                            $data['id'],
+                            $row['dokumen_id'],
+                            $row['status_kelengkapan'],
+                            $row['pengisi_tersangka'],
+                            $row['cek_waktu'],
+                            $row['cek_nama'],
+                            $row['cek_terbaca'],
+                            $row['cek_singkatan'],
+                            $row['cek_koreksi'],
+                            $row['cek_bagian_kosong']
+                        ]);
+                    }
+
+                    $db->commit();
+                    echo json_encode(['success' => true, 'message' => 'Data Kunjungan berhasil diperbarui']);
+                    break;
+                } catch (Exception $e) {
+                    $db->rollBack();
+                    throw $e;
+                }
+            }
+
+            if (isset($data['action']) && $data['action'] === 'updateHeader') {
+                $body = $data['body'];
+                $stmt = $db->prepare("UPDATE kunjungan_rm SET tgl_masuk = ?, tgl_keluar = ?, keterangan = ? WHERE id = ?");
+                $stmt->execute([
+                    $body['tgl_masuk'],
+                    $body['tgl_keluar'] ?: null,
+                    $body['keterangan'] ?? '',
+                    $data['id']
+                ]);
+                echo json_encode(['success' => true, 'message' => 'Data Kunjungan diperbarui']);
+                break;
+            }
+            
+            throw new Exception("PUT method mapping not implemented generally.");
             
         case 'DELETE':
             $data = json_decode(file_get_contents('php://input'), true);
