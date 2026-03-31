@@ -1,43 +1,63 @@
 <?php
 // api/config/database.php
 
-// Default configurations (Local - Laragon)
-$db_host = "localhost";
-$db_user = "root";
-$db_pass = ""; 
-$db_name = "medical_dashboard";
-
-// Production configurations (Detected by environment variables or host)
-if (isset($_ENV['DB_HOST']) || getenv('DB_HOST')) {
-    $db_host = getenv('DB_HOST') ?: $_ENV['DB_HOST'];
-    $db_user = getenv('DB_USER') ?: $_ENV['DB_USER'];
-    $db_pass = getenv('DB_PASS') ?: $_ENV['DB_PASS'];
-    $db_name = getenv('DB_NAME') ?: $_ENV['DB_NAME'];
-} elseif (isset($_SERVER['HTTP_HOST']) && $_SERVER['HTTP_HOST'] !== 'localhost' && $_SERVER['HTTP_HOST'] !== '127.0.0.1') {
-    // Optional: Add specific logic for your production host here
-    // $db_host = "your_production_host";
-    // $db_user = "your_production_user";
-    // $db_pass = "your_production_password";
+/**
+ * Simple .env Loader
+ * Loads environment variables from the root .env file.
+ */
+function loadEnv($path) {
+    if (!file_exists($path)) {
+        return;
+    }
+    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        if (strpos(trim($line), '#') === 0 || empty(trim($line))) continue;
+        list($name, $value) = explode('=', $line, 2);
+        $name = trim($name);
+        $value = trim($value);
+        if (!array_key_exists($name, $_SERVER) && !array_key_exists($name, $_ENV)) {
+            putenv(sprintf('%s=%s', $name, $value));
+            $_ENV[$name] = $value;
+            $_SERVER[$name] = $value;
+        }
+    }
 }
 
-define("DB_HOST", $db_host);
-define("DB_USER", $db_user);
-define("DB_PASS", $db_pass);
-define("DB_NAME", $db_name);
+// Load environment variables from the root directory
+loadEnv(__DIR__ . '/../../.env');
 
-function getConnection() {
+// Standardized Database Constants
+define("DB_HOST", getenv('DB_HOST') ?: "localhost");
+define("DB_USER", getenv('DB_USER') ?: "root");
+define("DB_PASS", getenv('DB_PASS') ?: "");
+define("DB_NAME", getenv('DB_NAME') ?: "medical_dashboard");
+
+/**
+ * Get Connection
+ * @param bool $includeDb Whether to include the database name in the connection string.
+ *                        Set to false when you need to create the database first.
+ */
+function getConnection($includeDb = true) {
     $conn = null;
+    $dsn = "mysql:host=" . DB_HOST;
+    if ($includeDb) {
+        $dsn .= ";dbname=" . DB_NAME;
+    }
+    
     try {
-        $conn = new PDO("mysql:host=" . DB_HOST . ";dbname=" . DB_NAME, DB_USER, DB_PASS);
+        $conn = new PDO($dsn, DB_USER, DB_PASS);
         $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        $conn->exec("set names utf8");
+        $conn->exec("set names utf8mb4");
     } catch(PDOException $exception) {
-        // In production, you might want to log this instead of echoing
+        $isLocal = (isset($_SERVER['HTTP_HOST']) && in_array($_SERVER['HTTP_HOST'], ['localhost', '127.0.0.1']));
+        
         error_log("Connection error: " . $exception->getMessage());
-        if ($_SERVER['HTTP_HOST'] === 'localhost' || $_SERVER['HTTP_HOST'] === '127.0.0.1') {
-            echo "Connection error: " . $exception->getMessage();
+        
+        if ($isLocal) {
+            die("Database Connection Error: " . $exception->getMessage());
         } else {
-            die("Internal Server Error: Database connection failed.");
+            http_response_code(500);
+            die(json_encode(["error" => "Database connection failed."]));
         }
     }
     return $conn;

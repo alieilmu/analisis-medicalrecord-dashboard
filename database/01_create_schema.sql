@@ -38,8 +38,7 @@ CREATE TABLE IF NOT EXISTS pasien (
 CREATE TABLE IF NOT EXISTS dokumen (
     id VARCHAR(20) PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
-    unit_id VARCHAR(20) NOT NULL,
-    unit_id VARCHAR(20), -- Deprecated in favor of mapping table
+    unit_id VARCHAR(20), -- Can be NULL if not mapped to a single unit
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_dokumen_unit FOREIGN KEY (unit_id) REFERENCES unit(id) ON DELETE SET NULL ON UPDATE CASCADE
@@ -74,6 +73,9 @@ CREATE TABLE IF NOT EXISTS kunjungan_rm (
     status_kasus TEXT, -- Disimpan sebagai JSON array spt ["KLL", "Intensif"]
     ruangan_id VARCHAR(20) NOT NULL,
     dpjp_name VARCHAR(150),
+    dokter_terlibat TEXT, -- JSON array of doctors
+    petugas_rm VARCHAR(255),
+    status_kunjungan VARCHAR(50) DEFAULT 'Baru',
     keterangan TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -86,7 +88,7 @@ CREATE TABLE IF NOT EXISTS kelengkapan_dokumen (
     id INT AUTO_INCREMENT PRIMARY KEY,
     kunjungan_id VARCHAR(30) NOT NULL,
     dokumen_id VARCHAR(20) NOT NULL,
-    status_kelengkapan ENUM('Lengkap', 'Belum Lengkap') NOT NULL,
+    status_kelengkapan ENUM('Lengkap', 'Belum Lengkap', 'Tidak Ada') NOT NULL DEFAULT 'Belum Lengkap',
     pengisi_tersangka TEXT, -- JSON array of strings
     cek_waktu TINYINT(1) DEFAULT 1,
     cek_nama TINYINT(1) DEFAULT 1,
