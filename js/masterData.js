@@ -2120,8 +2120,14 @@ async function addDokumenRow(docId = null, isAuto = false, targetTbodyId = 'tbod
 
 function updateRowStatus(checkbox) {
     const tr = checkbox.closest('tr');
+    if (!tr) return;
+    
     const checkboxes = tr.querySelectorAll('input[type="checkbox"]');
     const statusSelect = tr.querySelector('select[name="status_kelengkapan[]"]');
+    if (!statusSelect) return;
+
+    // If status is "Tidak Ada", we don't auto-change it based on checkboxes
+    if (statusSelect.value === 'Tidak Ada') return;
 
     const isAnyUnchecked = Array.from(checkboxes).some(cb => !cb.checked);
 
@@ -2217,6 +2223,8 @@ async function handleDokumenSelect(select) {
 
 function handleStatusChange(selectElem) {
     const tr = selectElem.closest('tr');
+    if (!tr) return;
+    
     const checkboxes = tr.querySelectorAll('input[type="checkbox"]');
     
     if (selectElem.value === 'Tidak Ada') {
@@ -2229,10 +2237,20 @@ function handleStatusChange(selectElem) {
             cb.checked = true;
             cb.disabled = false;
         });
-    } else {
+    } else if (selectElem.value === 'Belum Lengkap') {
         checkboxes.forEach(cb => {
             cb.disabled = false;
+            // If it was "Tidak Ada" before, we might want to uncheck all as a fresh start for "Belum Lengkap"
+            // But if it's just a manual change, we keep current states.
         });
+        
+        // Ensure at least one is unchecked if manually set to Belum Lengkap? 
+        // No, let user decide. But we trigger a re-sync:
+        const isAllChecked = Array.from(checkboxes).every(cb => cb.checked);
+        if (isAllChecked) {
+            // Force at least one to be unchecked or just leave it?
+            // Usually if user sets to "Belum Lengkap", they intend to uncheck something.
+        }
     }
 }
 

@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS dokumen (
     id VARCHAR(20) PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     unit_id VARCHAR(20), -- Can be NULL if not mapped to a single unit
+    category VARCHAR(50) DEFAULT NULL, -- For auto-populate grouping (Wajib, KLL, etc.)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_dokumen_unit FOREIGN KEY (unit_id) REFERENCES unit(id) ON DELETE SET NULL ON UPDATE CASCADE

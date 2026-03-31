@@ -11,14 +11,20 @@ function loadEnv($path) {
     }
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $line) {
-        if (strpos(trim($line), '#') === 0 || empty(trim($line))) continue;
-        list($name, $value) = explode('=', $line, 2);
-        $name = trim($name);
-        $value = trim($value);
-        if (!array_key_exists($name, $_SERVER) && !array_key_exists($name, $_ENV)) {
-            putenv(sprintf('%s=%s', $name, $value));
+        $line = trim($line);
+        if (empty($line) || strpos($line, '#') === 0) continue;
+        
+        if (strpos($line, '=') !== false) {
+            list($name, $value) = explode('=', $line, 2);
+            $name = trim($name);
+            $value = trim($value);
+            
+            // Set for all access methods
             $_ENV[$name] = $value;
             $_SERVER[$name] = $value;
+            if (function_exists('putenv')) {
+                putenv("$name=$value");
+            }
         }
     }
 }
@@ -26,11 +32,18 @@ function loadEnv($path) {
 // Load environment variables from the root directory
 loadEnv(__DIR__ . '/../../.env');
 
+/**
+ * Get Config
+ */
+function getDbConfig($key, $default = "") {
+    return $_ENV[$key] ?? $_SERVER[$key] ?? getenv($key) ?: $default;
+}
+
 // Standardized Database Constants
-define("DB_HOST", getenv('DB_HOST') ?: "localhost");
-define("DB_USER", getenv('DB_USER') ?: "root");
-define("DB_PASS", getenv('DB_PASS') ?: "");
-define("DB_NAME", getenv('DB_NAME') ?: "medical_dashboard");
+define("DB_HOST", getDbConfig('DB_HOST', "localhost"));
+define("DB_USER", getDbConfig('DB_USER', "root"));
+define("DB_PASS", getDbConfig('DB_PASS', ""));
+define("DB_NAME", getDbConfig('DB_NAME', "medical_dashboard"));
 
 /**
  * Get Connection
@@ -53,12 +66,19 @@ function getConnection($includeDb = true) {
         
         error_log("Connection error: " . $exception->getMessage());
         
-        if ($isLocal) {
-            die("Database Connection Error: " . $exception->getMessage());
-        } else {
-            http_response_code(500);
-            die(json_encode(["error" => "Database connection failed."]));
-        }
+        // Return 500 with JSON even for non-local if it's an API call
+        http_response_code(500);
+        $errorMsg = "Database Connection Failed.";
+        
+        // For debugging on server, we can show slightly more info if it's explicitly allowed
+        // But for now, let's at least show it's a connection issue and the host tried
+        $detail = ($isLocal || getDbConfig('APP_DEBUG') === 'true') ? $exception->getMessage() : "Check your .env credentials.";
+        
+        die(json_encode([
+            "error" => $errorMsg,
+            "detail" => $detail,
+            "host_tried" => DB_HOST
+        ]));
     }
     return $conn;
 }

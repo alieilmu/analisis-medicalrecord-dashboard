@@ -11,7 +11,20 @@ document.addEventListener('DOMContentLoaded', () => {
 async function fetchData(endpoint) {
     try {
         const response = await fetch(`${API_BASE_URL}/${endpoint}`);
-        if (!response.ok) throw new Error('Network response was not ok');
+        if (!response.ok) {
+            let errorMsg = 'Network response was not ok';
+            try {
+                const errorData = await response.json();
+                if (errorData && errorData.detail) {
+                    errorMsg = `${errorData.error || 'Error'}: ${errorData.detail}`;
+                } else if (errorData && errorData.error) {
+                    errorMsg = errorData.error;
+                }
+            } catch (e) {
+                // Not a JSON response
+            }
+            throw new Error(errorMsg);
+        }
         return await response.json();
     } catch (error) {
         console.error('Fetch error:', error);
