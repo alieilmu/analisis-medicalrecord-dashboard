@@ -33,6 +33,21 @@ try {
     $pdo->exec("USE `" . DB_NAME . "`");
     log_msg("Database selected.");
 
+    // 3.1 Handle Reset
+    if ($reset) {
+        log_msg("Reset flag detected. Dropping existing tables...");
+        $pdo->exec("SET FOREIGN_KEY_CHECKS = 0");
+        
+        // List tables in reverse order of dependencies or just drop all
+        $tables = ['kelengkapan_dokumen', 'kunjungan_rm', 'dokter', 'dokumen_unit_mapping', 'dokumen', 'pasien', 'ruangan', 'unit', 'users'];
+        foreach ($tables as $table) {
+            $pdo->exec("DROP TABLE IF EXISTS `$table` CASCADE");
+        }
+        
+        $pdo->exec("SET FOREIGN_KEY_CHECKS = 1");
+        log_msg("Tables dropped successfully.");
+    }
+
     // 4. Run Schema
     log_msg("Running schema from database/01_create_schema.sql...");
     $schema_file = __DIR__ . '/../database/01_create_schema.sql';

@@ -6,7 +6,9 @@ $db->exec('SET FOREIGN_KEY_CHECKS = 0');
 
 // Seeding table: users
 $db->exec('TRUNCATE TABLE users');
-$db->exec('INSERT INTO users (id, username, password, name, created_at, updated_at) VALUES (\'1\', \'risti\', \'$2y$10$OgxgsZJLYkc8H361S1/CD.8ZWgC9qTOfIr97yzW.ybG.0cTeEOrly\', \'Risti\', \'2026-03-14 09:22:22\', \'2026-03-14 09:22:22\')');
+$default_pass = password_hash('123456', PASSWORD_DEFAULT);
+$db->exec("INSERT INTO users (username, password, name) VALUES ('admin', '$default_pass', 'Administrator')");
+$db->exec("INSERT INTO users (username, password, name) VALUES ('risti', '$default_pass', 'Risti')");
 
 // Seeding table: unit
 $db->exec('TRUNCATE TABLE unit');

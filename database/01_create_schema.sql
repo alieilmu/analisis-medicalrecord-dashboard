@@ -1,6 +1,16 @@
 -- Database Schema untuk Medical Dashboard
 -- Kompatibel dengan MySQL / MariaDB
 
+-- 0. Tabel Users (Auth)
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    name VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- 1. Tabel Unit (Induk, menggantikan Divisi)
 CREATE TABLE IF NOT EXISTS unit (
     id VARCHAR(20) PRIMARY KEY,
@@ -52,7 +62,7 @@ CREATE TABLE IF NOT EXISTS dokumen_unit_mapping (
     PRIMARY KEY (dokumen_id, unit_id),
     CONSTRAINT fk_mapping_dokumen FOREIGN KEY (dokumen_id) REFERENCES dokumen(id) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_mapping_unit FOREIGN KEY (unit_id) REFERENCES unit(id) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 5. Tabel Dokter (Relasi dengan Unit)
 -- Independen dari tabel Pasien
