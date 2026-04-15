@@ -334,7 +334,7 @@ async function handleDelete(type, id) {
  * @param {string} selectId - The ID of the original select element.
  * @param {string} placeholder - Placeholder text for the display.
  */
-function initSearchableSelect(selectId, placeholder = 'Pilih...') {
+window.initSearchableSelect = function (selectId, placeholder = 'Pilih...') {
     const originalSelect = document.getElementById(selectId);
     if (!originalSelect) return;
 
@@ -793,7 +793,7 @@ async function initMasterUnit() {
 
     tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Memuat data...</td></tr>';
 
-    const data = await fetchData('unit.php');
+    const data = await fetchData('unit.php', true);
 
     if (!Array.isArray(data) || data.length === 0) {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Belum ada data</td></tr>';
@@ -843,7 +843,7 @@ async function initMasterRuangan() {
 
     tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Memuat data...</td></tr>';
 
-    const data = await fetchData('ruangan.php');
+    const data = await fetchData('ruangan.php', true);
 
     if (!Array.isArray(data) || data.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Belum ada data</td></tr>';
@@ -889,7 +889,7 @@ async function initMasterDokumen() {
     if (unitCheckboxes) {
         unitCheckboxes.innerHTML = '<p style="grid-column: 1/-1; color: var(--text-muted); font-size: 0.875rem;">Memuat unit...</p>';
         try {
-            const unitData = await fetchData('unit.php');
+            const unitData = await fetchData('unit.php', true);
             unitCheckboxes.innerHTML = '';
             if (Array.isArray(unitData) && unitData.length > 0) {
                 unitData.forEach(div => {
@@ -928,7 +928,7 @@ async function initMasterDokumen() {
 
     tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Memuat data...</td></tr>';
 
-    const data = await fetchData('dokumen.php');
+    const data = await fetchData('dokumen.php', true);
 
     if (!Array.isArray(data) || data.length === 0) {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Belum ada data</td></tr>';
@@ -986,7 +986,7 @@ async function initMasterPasien() {
 
     tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Memuat data...</td></tr>';
 
-    const data = await fetchData('pasien.php');
+    const data = await fetchData('pasien.php', true);
 
     if (!Array.isArray(data) || data.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Belum ada data</td></tr>';
@@ -1797,14 +1797,14 @@ async function handleImportPasienExcel(e) {
 
 async function initMasterKunjungan() {
     console.log('[DEBUG] initMasterKunjungan START');
-    
+
     // 1. Set current date fields
     const today = new Date().toISOString().split('T')[0];
     const tglMasuk = document.getElementById('tglMasuk');
     const tglKeluar = document.getElementById('tglKeluar');
     const tglTerimaRM = document.getElementById('tglTerimaRM');
 
-    console.log('[DEBUG] Date inputs found:', {tglMasuk: !!tglMasuk, tglKeluar: !!tglKeluar});
+    console.log('[DEBUG] Date inputs found:', { tglMasuk: !!tglMasuk, tglKeluar: !!tglKeluar });
 
     if (tglMasuk) tglMasuk.value = today;
     if (tglKeluar) tglKeluar.value = today;
@@ -1833,7 +1833,7 @@ async function initMasterKunjungan() {
         selectRuangan.innerHTML = html;
         initSearchableSelect('ruanganId', 'Pilih Ruang Perawatan...');
         console.log('[DEBUG] initSearchableSelect called for ruanganId');
-        
+
         try {
             const allUnits = await fetchData('unit.php');
             if (Array.isArray(allUnits)) unitOptionsMemory = allUnits;
@@ -1856,7 +1856,7 @@ async function initMasterKunjungan() {
             console.log('[DEBUG] Fetching dokter.php...');
             const dokterData = await fetchData('dokter.php');
             console.log('[DEBUG] dokter data received:', dokterData);
-            
+
             let optionsHtml = '';
             if (Array.isArray(dokterData) && dokterData.length > 0) {
                 optionsHtml = dokterData.map(d => `<option value="${d.name}">${d.name} (${d.spesialis})</option>`).join('');
@@ -1897,7 +1897,7 @@ async function initMasterKunjungan() {
     // 7. Sync events
     if (selectDpjp) selectDpjp.addEventListener('change', syncAllDokterToTersangka);
     if (selectTerlibat) selectTerlibat.addEventListener('change', syncAllDokterToTersangka);
-    
+
     console.log('[DEBUG] initMasterKunjungan FINISHED');
 }
 
@@ -2018,7 +2018,7 @@ function renderDokumenPagination() {
     if (window._dokumenPage < 1) window._dokumenPage = 1;
 
     const startIdx = (window._dokumenPage - 1) * DOKUMEN_PAGE_SIZE;
-    const endIdx   = startIdx + DOKUMEN_PAGE_SIZE;
+    const endIdx = startIdx + DOKUMEN_PAGE_SIZE;
 
     // Show / hide rows
     allRows.forEach((row, i) => {
@@ -2033,7 +2033,7 @@ function renderDokumenPagination() {
     }
 
     const startItem = startIdx + 1;
-    const endItem   = Math.min(endIdx, total);
+    const endItem = Math.min(endIdx, total);
 
     let html = `
         <div class="pagination">
@@ -2046,7 +2046,7 @@ function renderDokumenPagination() {
 
     const maxButtons = 5;
     let startPage = Math.max(1, window._dokumenPage - Math.floor(maxButtons / 2));
-    let endPage   = Math.min(totalPages, startPage + maxButtons - 1);
+    let endPage = Math.min(totalPages, startPage + maxButtons - 1);
     if (endPage - startPage < maxButtons - 1) startPage = Math.max(1, endPage - maxButtons + 1);
 
     for (let i = startPage; i <= endPage; i++) {
@@ -2142,7 +2142,7 @@ function setupPasienAutofill() {
     // Validation monitoring for Wizard Step 1
     const formStep1 = document.getElementById('formKunjunganData');
     if (formStep1) {
-        formStep1.addEventListener('input',  () => window.validateStep1Button?.());
+        formStep1.addEventListener('input', () => window.validateStep1Button?.());
         formStep1.addEventListener('change', () => window.validateStep1Button?.());
         // Run once on init (date fields are pre-filled, but pasienId is still empty)
         setTimeout(() => window.validateStep1Button?.(), 600);
@@ -2178,16 +2178,16 @@ window.validateStep1Button = function () {
     }
 };
 
-async function addDokumenRow(docId = null, isAuto = false, targetTbodyId = 'tbodyDokumenMasuk') {
+window.addDokumenRow = async function (docId = null, isAuto = false, targetTbodyId = 'tbodyDokumenMasuk') {
     const tbody = document.getElementById(targetTbodyId);
     const rowCount = tbody.children.length;
 
     // Ensure options are loaded
-    if (!dokumenOptionsMemory) {
+    if (!window.dokumenOptionsMemory) {
         try {
             const docList = await fetchData('dokumen.php');
             if (Array.isArray(docList)) {
-                dokumenOptionsMemory = docList.map(d => `<option value="${d.id}">${d.id} - ${d.name}</option>`).join('');
+                window.dokumenOptionsMemory = docList.map(d => `<option value="${d.id}">${d.id} - ${d.name}</option>`).join('');
             }
         } catch (e) { console.error(e); }
     }
@@ -2245,10 +2245,17 @@ async function addDokumenRow(docId = null, isAuto = false, targetTbodyId = 'tbod
         </td>
     `;
     tbody.appendChild(tr);
-    // Auto-jump to last page so the new row is visible
-    const totalAfter = tbody.children.length;
-    window._dokumenPage = Math.ceil(totalAfter / DOKUMEN_PAGE_SIZE);
-    renderDokumenPagination();
+
+    // Only apply pagination & re-indexing if we're on the main Analisis page
+    if (targetTbodyId === 'tbodyDokumenMasuk') {
+        // Auto-jump to last page so the new row is visible
+        const totalAfter = tbody.children.length;
+        window._dokumenPage = Math.ceil(totalAfter / DOKUMEN_PAGE_SIZE);
+        renderDokumenPagination();
+
+        // Re-index row numbers
+        reindexDokumenRows(targetTbodyId);
+    }
 
     // Set value BEFORE initializing searchable select
     if (docId) {
@@ -2270,7 +2277,7 @@ async function addDokumenRow(docId = null, isAuto = false, targetTbodyId = 'tbod
 function updateRowStatus(checkbox) {
     const tr = checkbox.closest('tr');
     if (!tr) return;
-    
+
     const checkboxes = tr.querySelectorAll('input[type="checkbox"]');
     const statusSelect = tr.querySelector('select[name="status_kelengkapan[]"]');
     if (!statusSelect) return;
@@ -2297,18 +2304,12 @@ async function handleDokumenSelect(select) {
     if (!docId || !selectTersangka) return;
 
     try {
-        // Ensure unitOptionsMemory is populated
-        if (!window.unitOptionsMemory || window.unitOptionsMemory.length === 0) {
-            try {
-                const units = await fetchData('unit.php');
-                if (Array.isArray(units)) window.unitOptionsMemory = units;
-            } catch (e) {
-                console.warn("Failed to fetch units in handleDokumenSelect:", e);
-                // Fallback to ruangan if unit fails
-                const rooms = await fetchData('ruangan.php');
-                if (Array.isArray(rooms)) window.unitOptionsMemory = rooms;
-            }
+        // Optimization: Use pre-fetched window.dataCache.unit if available
+        let units = window.dataCache && window.dataCache.unit;
+        if (!units || units.length === 0) {
+            units = await fetchData('unit.php', true);
         }
+        window.unitOptionsMemory = units;
 
         const response = await fetch(`${API_BASE_URL}/dokumen.php?id=${encodeURIComponent(docId)}`);
         const docData = await response.json();
@@ -2366,7 +2367,7 @@ async function handleDokumenSelect(select) {
 
         // (Re)initialize searchable select for this row's tersangka
         initSearchableSelect(selectTersangka.id, 'Pilih Unit/Tersangka...');
-        return true; 
+        return true;
     } catch (err) {
         console.error("Failed to fetch document units for searchable tersangka", err);
         return false;
@@ -2381,7 +2382,7 @@ function refreshDokLabel(selectEl) {
     if (!selectEl) return;
     const displayEl = document.getElementById('disp_' + selectEl.id);
     if (!displayEl) return;
-    const zone     = displayEl.querySelector('.dok-select-text-zone');
+    const zone = displayEl.querySelector('.dok-select-text-zone');
     const textSpan = displayEl.querySelector('.dok-select-text');
     if (!zone || !textSpan) return;
 
@@ -2402,9 +2403,9 @@ function refreshDokLabel(selectEl) {
         const overflow = textSpan.scrollWidth - zone.clientWidth;
         if (overflow > 2) {
             const speed = 21; // px per second (75% of original 28)
-            const dur   = Math.max(4, overflow / speed);
+            const dur = Math.max(4, overflow / speed);
             displayEl.style.setProperty('--marquee-dist', `-${overflow}px`);
-            displayEl.style.setProperty('--marquee-dur',  `${dur}s`);
+            displayEl.style.setProperty('--marquee-dur', `${dur}s`);
             displayEl.classList.add('is-marquee');
         }
     });
@@ -2413,9 +2414,9 @@ function refreshDokLabel(selectEl) {
 function handleStatusChange(selectElem) {
     const tr = selectElem.closest('tr');
     if (!tr) return;
-    
+
     const checkboxes = tr.querySelectorAll('input[type="checkbox"]');
-    
+
     if (selectElem.value === 'Tidak Ada') {
         checkboxes.forEach(cb => {
             cb.checked = false;
@@ -2432,7 +2433,7 @@ function handleStatusChange(selectElem) {
             // If it was "Tidak Ada" before, we might want to uncheck all as a fresh start for "Belum Lengkap"
             // But if it's just a manual change, we keep current states.
         });
-        
+
         // Ensure at least one is unchecked if manually set to Belum Lengkap? 
         // No, let user decide. But we trigger a re-sync:
         const isAllChecked = Array.from(checkboxes).every(cb => cb.checked);
@@ -2443,20 +2444,35 @@ function handleStatusChange(selectElem) {
     }
 }
 
-function removeDokumenRow(btn) {
-    const tr = btn.closest('tr');
-    const tbody = tr.parentNode;
-    tr.remove();
-    // Re-index visible numbers
+/**
+ * Re-indexes row numbers in a table body and optionally refreshes running-text labels.
+ */
+window.reindexDokumenRows = function (tbodyId = 'tbodyDokumenMasuk') {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
     Array.from(tbody.children).forEach((row, index) => {
         const numCell = row.querySelector('.row-number');
         if (numCell) numCell.textContent = index + 1;
     });
-    // If current page is now empty (e.g. deleted the only row on last page), go back one page
-    const total      = tbody.children.length;
-    const totalPages = Math.max(1, Math.ceil(total / DOKUMEN_PAGE_SIZE));
-    if (window._dokumenPage > totalPages) window._dokumenPage = totalPages;
-    renderDokumenPagination();
+};
+
+function removeDokumenRow(btn) {
+    const tr = btn.closest('tr');
+    const tbody = tr.parentNode;
+    const targetTbodyId = tbody.id;
+    tr.remove();
+
+    // Re-index row numbers
+    window.reindexDokumenRows(targetTbodyId);
+
+    // If it's the main table, update pagination
+    if (targetTbodyId === 'tbodyDokumenMasuk') {
+        // If current page is now empty (e.g. deleted the only row on last page), go back one page
+        const total      = tbody.children.length;
+        const totalPages = Math.max(1, Math.ceil(total / DOKUMEN_PAGE_SIZE));
+        if (window._dokumenPage > totalPages) window._dokumenPage = totalPages;
+        renderDokumenPagination();
+    }
 }
 
 function resetFormKunjungan() {
@@ -2468,30 +2484,31 @@ function resetFormKunjungan() {
         initMasterKunjungan();
     }
 }
+
 /**
  * Navigation & Wizard Logic for master-kunjungan.html
  */
 
 function openKunjunganModal() {
-    const container = document.getElementById('kunjunganWizardContainer');
-    if (container) {
-        container.style.display = 'block';
-        // Scroll to form to make it obvious
-        container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const container = document.getElementById('kunjunganWizardContainer');
+        if (container) {
+            container.style.display = 'block';
+            // Scroll to form to make it obvious
+            container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
     }
-}
 
 function resetFormKunjunganAndHide() {
     if (confirm('Batalkan pengisian data kunjungan? Semua isian akan hilang.')) {
         const formHeader = document.getElementById('formKunjunganData');
         if (formHeader) formHeader.reset();
-        
+
         const tbody = document.getElementById('tbodyDokumenMasuk');
         if (tbody) tbody.innerHTML = '';
-        
+
         const container = document.getElementById('kunjunganWizardContainer');
         if (container) container.style.display = 'none';
-        
+
         // Reset to step 1
         goToStep1();
     }
@@ -2500,198 +2517,198 @@ function resetFormKunjunganAndHide() {
 function goToStep1() {
     const track = document.getElementById('wizardTrack');
     if (track) track.style.transform = 'translateX(0)';
-    
+
     const alert = document.getElementById('kunjunganActiveAlert');
     if (alert) alert.style.setProperty('display', 'none', 'important');
 }
 
-function handleKunjunganHeaderSubmit(event) {
-    if (event) event.preventDefault();
+    function handleKunjunganHeaderSubmit(event) {
+        if (event) event.preventDefault();
 
-    // --- Validation: highlight empty required fields ---
-    const formStep1 = document.getElementById('formKunjunganData');
-    const requiredFields = formStep1.querySelectorAll('[required]');
-    let isValid = true;
+        // --- Validation: highlight empty required fields ---
+        const formStep1 = document.getElementById('formKunjunganData');
+        const requiredFields = formStep1.querySelectorAll('[required]');
+        let isValid = true;
 
-    requiredFields.forEach(field => {
-        // Remove previous error state first
-        field.classList.remove('is-invalid');
-        const existingMsg = field.parentNode.querySelector('.field-error-msg');
-        if (existingMsg) existingMsg.classList.remove('visible');
+        requiredFields.forEach(field => {
+            // Remove previous error state first
+            field.classList.remove('is-invalid');
+            const existingMsg = field.parentNode.querySelector('.field-error-msg');
+            if (existingMsg) existingMsg.classList.remove('visible');
 
-        const val = field.value?.trim();
-        if (!val) {
-            isValid = false;
-            field.classList.add('is-invalid');
+            const val = field.value?.trim();
+            if (!val) {
+                isValid = false;
+                field.classList.add('is-invalid');
 
-            // Show or create error message
-            let errMsg = field.parentNode.querySelector('.field-error-msg');
-            if (!errMsg) {
-                errMsg = document.createElement('span');
-                errMsg.className = 'field-error-msg';
-                errMsg.textContent = 'Kolom ini wajib diisi';
-                field.parentNode.appendChild(errMsg);
+                // Show or create error message
+                let errMsg = field.parentNode.querySelector('.field-error-msg');
+                if (!errMsg) {
+                    errMsg = document.createElement('span');
+                    errMsg.className = 'field-error-msg';
+                    errMsg.textContent = 'Kolom ini wajib diisi';
+                    field.parentNode.appendChild(errMsg);
+                }
+                errMsg.classList.add('visible');
+
+                // Auto-remove error state when user starts filling
+                field.addEventListener('input', function onInput() {
+                    if (field.value?.trim()) {
+                        field.classList.remove('is-invalid');
+                        errMsg.classList.remove('visible');
+                        field.removeEventListener('input', onInput);
+                        field.removeEventListener('change', onInput);
+                    }
+                });
+                field.addEventListener('change', function onChange() {
+                    if (field.value?.trim()) {
+                        field.classList.remove('is-invalid');
+                        errMsg.classList.remove('visible');
+                        field.removeEventListener('input', onChange);
+                        field.removeEventListener('change', onChange);
+                    }
+                });
             }
-            errMsg.classList.add('visible');
+        });
 
-            // Auto-remove error state when user starts filling
-            field.addEventListener('input', function onInput() {
-                if (field.value?.trim()) {
-                    field.classList.remove('is-invalid');
-                    errMsg.classList.remove('visible');
-                    field.removeEventListener('input', onInput);
-                    field.removeEventListener('change', onInput);
+        if (!isValid) {
+            // Scroll to first invalid field
+            const firstInvalid = formStep1.querySelector('.is-invalid');
+            if (firstInvalid) {
+                firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            return;
+        }
+
+        const pasId = document.getElementById('pasienId').value;
+        const dpjp = document.getElementById('dpjpName').value;
+        const ruangan = document.getElementById('ruanganId').value;
+
+        if (!pasId || !dpjp || !ruangan) return;
+
+        // Update summary labels in Step 2
+        const pasName = document.getElementById('pasienName').value;
+        const lblPasien = document.getElementById('lblKunjunganPasien');
+        const lblRm = document.getElementById('lblKunjunganRm');
+        if (lblPasien) lblPasien.textContent = pasName;
+        if (lblRm) lblRm.textContent = pasId;
+
+        // Show active visit alert
+        const kunjAlert = document.getElementById('kunjunganActiveAlert');
+        if (kunjAlert) kunjAlert.style.setProperty('display', 'flex', 'important');
+
+        // Sync doctor names to tersangka selects
+        syncAllDokterToTersangka();
+
+        // Slide to Step 2
+        const track = document.getElementById('wizardTrack');
+        if (track) track.style.transform = 'translateX(-50%)';
+    }
+
+
+    function submitDokumenOnly() {
+        // This is called from the final 'Simpan Transaksi' button in Step 2
+        processKunjunganSubmission();
+    }
+
+    async function submitKunjungan(event) {
+        if (event) event.preventDefault();
+        processKunjunganSubmission();
+    }
+
+    async function processKunjunganSubmission() {
+        const idInput = document.getElementById('pasienId').value;
+        if (!idInput) {
+            showToast('Silakan cari dan pilih Pasien terlebih dahulu!', 'error');
+            return;
+        }
+
+        const tbody = document.getElementById('tbodyDokumenMasuk');
+        if (!tbody || tbody.children.length === 0) {
+            showToast('Minimal harus ada 1 dokumen yang dicatat!', 'error');
+            if (document.getElementById('dokumenWarning')) {
+                document.getElementById('dokumenWarning').style.display = 'block';
+            }
+            return;
+        }
+
+        const formHeader = document.getElementById('formKunjunganData');
+        const formData = new FormData(formHeader);
+
+        const headerObj = {
+            pasien_id: formData.get('pasien_id'),
+            tgl_masuk: formData.get('tgl_masuk'),
+            tgl_keluar: formData.get('tgl_keluar'),
+            tgl_terima_rm: formData.get('tgl_terima_rm'),
+            ruangan_id: formData.get('ruangan_id'),
+            dpjp_name: formData.get('dpjp_name'),
+            dokter_terlibat: formData.getAll('dokter_terlibat[]'),
+            status_kasus: formData.getAll('status_kasus[]'),
+            keterangan: document.getElementById('keteranganRM')?.value || formData.get('keterangan') || '',
+            petugas_rm: sessionStorage.getItem('user_name') || 'Petugas Anonim'
+        };
+
+        const detailsArray = [];
+        const rows = Array.from(tbody.children);
+
+        rows.forEach(row => {
+            const tersangkaSelect = row.querySelector('[name="pengisi_tersangka[]"]');
+            let tersangkaValue = "";
+
+            if (tersangkaSelect) {
+                if (tersangkaSelect.multiple) {
+                    tersangkaValue = Array.from(tersangkaSelect.selectedOptions).map(o => o.value).join(', ');
+                } else {
+                    tersangkaValue = tersangkaSelect.value;
                 }
+            }
+
+            detailsArray.push({
+                dokumen_id: row.querySelector('[name="dokumen_id[]"]').value,
+                status_kelengkapan: row.querySelector('[name="status_kelengkapan[]"]').value,
+                pengisi_tersangka: tersangkaValue,
+                cek_idt: row.querySelector('[name="cek_idt[]"]')?.checked ? 1 : 0,
+                cek_waktu: row.querySelector('[name="cek_waktu[]"]')?.checked ? 1 : 0,
+                cek_nama: row.querySelector('[name="cek_nama[]"]')?.checked ? 1 : 0,
+                cek_tdok: row.querySelector('[name="cek_tdok[]"]')?.checked ? 1 : 0,
+                cek_tper: row.querySelector('[name="cek_tper[]"]')?.checked ? 1 : 0,
+                cek_tpas: row.querySelector('[name="cek_tpas[]"]')?.checked ? 1 : 0,
+                cek_terbaca: row.querySelector('[name="cek_terbaca[]"]')?.checked ? 1 : 0,
+                cek_singkatan: row.querySelector('[name="cek_singkatan[]"]')?.checked ? 1 : 0,
+                cek_koreksi: row.querySelector('[name="cek_koreksi[]"]')?.checked ? 1 : 0,
+                cek_bagian_kosong: row.querySelector('[name="cek_bagian_kosong[]"]')?.checked ? 1 : 0
             });
-            field.addEventListener('change', function onChange() {
-                if (field.value?.trim()) {
-                    field.classList.remove('is-invalid');
-                    errMsg.classList.remove('visible');
-                    field.removeEventListener('input', onChange);
-                    field.removeEventListener('change', onChange);
-                }
+        });
+
+        const payload = { header: headerObj, detail: detailsArray };
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/kunjungan.php`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
             });
-        }
-    });
 
-    if (!isValid) {
-        // Scroll to first invalid field
-        const firstInvalid = formStep1.querySelector('.is-invalid');
-        if (firstInvalid) {
-            firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-        return;
-    }
+            if (!response.ok) throw new Error('Gagal menyimpan ke server');
+            const resData = await response.json();
 
-    const pasId = document.getElementById('pasienId').value;
-    const dpjp = document.getElementById('dpjpName').value;
-    const ruangan = document.getElementById('ruanganId').value;
-
-    if (!pasId || !dpjp || !ruangan) return;
-
-    // Update summary labels in Step 2
-    const pasName = document.getElementById('pasienName').value;
-    const lblPasien = document.getElementById('lblKunjunganPasien');
-    const lblRm = document.getElementById('lblKunjunganRm');
-    if (lblPasien) lblPasien.textContent = pasName;
-    if (lblRm) lblRm.textContent = pasId;
-
-    // Show active visit alert
-    const kunjAlert = document.getElementById('kunjunganActiveAlert');
-    if (kunjAlert) kunjAlert.style.setProperty('display', 'flex', 'important');
-
-    // Sync doctor names to tersangka selects
-    syncAllDokterToTersangka();
-
-    // Slide to Step 2
-    const track = document.getElementById('wizardTrack');
-    if (track) track.style.transform = 'translateX(-50%)';
-}
-
-
-function submitDokumenOnly() {
-    // This is called from the final 'Simpan Transaksi' button in Step 2
-    processKunjunganSubmission();
-}
-
-async function submitKunjungan(event) {
-    if (event) event.preventDefault();
-    processKunjunganSubmission();
-}
-
-async function processKunjunganSubmission() {
-    const idInput = document.getElementById('pasienId').value;
-    if (!idInput) {
-        showToast('Silakan cari dan pilih Pasien terlebih dahulu!', 'error');
-        return;
-    }
-
-    const tbody = document.getElementById('tbodyDokumenMasuk');
-    if (!tbody || tbody.children.length === 0) {
-        showToast('Minimal harus ada 1 dokumen yang dicatat!', 'error');
-        if (document.getElementById('dokumenWarning')) {
-            document.getElementById('dokumenWarning').style.display = 'block';
-        }
-        return;
-    }
-
-    const formHeader = document.getElementById('formKunjunganData');
-    const formData = new FormData(formHeader);
-    
-    const headerObj = {
-        pasien_id: formData.get('pasien_id'),
-        tgl_masuk: formData.get('tgl_masuk'),
-        tgl_keluar: formData.get('tgl_keluar'),
-        tgl_terima_rm: formData.get('tgl_terima_rm'),
-        ruangan_id: formData.get('ruangan_id'),
-        dpjp_name: formData.get('dpjp_name'),
-        dokter_terlibat: formData.getAll('dokter_terlibat[]'),
-        status_kasus: formData.getAll('status_kasus[]'),
-        keterangan: document.getElementById('keteranganRM')?.value || formData.get('keterangan') || '',
-        petugas_rm: sessionStorage.getItem('user_name') || 'Petugas Anonim'
-    };
-
-    const detailsArray = [];
-    const rows = Array.from(tbody.children);
-
-    rows.forEach(row => {
-        const tersangkaSelect = row.querySelector('[name="pengisi_tersangka[]"]');
-        let tersangkaValue = "";
-
-        if (tersangkaSelect) {
-            if (tersangkaSelect.multiple) {
-                tersangkaValue = Array.from(tersangkaSelect.selectedOptions).map(o => o.value).join(', ');
+            // Success feedback
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Berhasil!',
+                    text: `Transaksi berhasil disimpan (ID: ${resData.kunjungan_id})`,
+                    icon: 'success',
+                    confirmButtonText: 'OK'
+                }).then(() => {
+                    location.reload(); // Simple refresh to clear state
+                });
             } else {
-                tersangkaValue = tersangkaSelect.value;
+                alert(`Berhasil menyimpan Transaksi: ${resData.kunjungan_id}`);
+                location.reload();
             }
+
+        } catch (err) {
+            console.error('Submit error:', err);
+            showToast('Terjadi kesalahan sistem saat menyimpan data', 'error');
         }
-
-        detailsArray.push({
-            dokumen_id: row.querySelector('[name="dokumen_id[]"]').value,
-            status_kelengkapan: row.querySelector('[name="status_kelengkapan[]"]').value,
-            pengisi_tersangka: tersangkaValue,
-            cek_idt: row.querySelector('[name="cek_idt[]"]')?.checked ? 1 : 0,
-            cek_waktu: row.querySelector('[name="cek_waktu[]"]')?.checked ? 1 : 0,
-            cek_nama: row.querySelector('[name="cek_nama[]"]')?.checked ? 1 : 0,
-            cek_tdok: row.querySelector('[name="cek_tdok[]"]')?.checked ? 1 : 0,
-            cek_tper: row.querySelector('[name="cek_tper[]"]')?.checked ? 1 : 0,
-            cek_tpas: row.querySelector('[name="cek_tpas[]"]')?.checked ? 1 : 0,
-            cek_terbaca: row.querySelector('[name="cek_terbaca[]"]')?.checked ? 1 : 0,
-            cek_singkatan: row.querySelector('[name="cek_singkatan[]"]')?.checked ? 1 : 0,
-            cek_koreksi: row.querySelector('[name="cek_koreksi[]"]')?.checked ? 1 : 0,
-            cek_bagian_kosong: row.querySelector('[name="cek_bagian_kosong[]"]')?.checked ? 1 : 0
-        });
-    });
-
-    const payload = { header: headerObj, detail: detailsArray };
-
-    try {
-        const response = await fetch(`${API_BASE_URL}/kunjungan.php`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-
-        if (!response.ok) throw new Error('Gagal menyimpan ke server');
-        const resData = await response.json();
-        
-        // Success feedback
-        if (typeof Swal !== 'undefined') {
-            Swal.fire({
-                title: 'Berhasil!',
-                text: `Transaksi berhasil disimpan (ID: ${resData.kunjungan_id})`,
-                icon: 'success',
-                confirmButtonText: 'OK'
-            }).then(() => {
-                location.reload(); // Simple refresh to clear state
-            });
-        } else {
-            alert(`Berhasil menyimpan Transaksi: ${resData.kunjungan_id}`);
-            location.reload();
-        }
-
-    } catch (err) {
-        console.error('Submit error:', err);
-        showToast('Terjadi kesalahan sistem saat menyimpan data', 'error');
     }
-}

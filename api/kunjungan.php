@@ -18,7 +18,34 @@ if (!$db) {
 try {
     switch ($method) {
         case 'GET':
-            // Fetch Kunjungan with Pasien and Ruangan details
+            // 1. Fetch Single Kunjungan by ID
+            if (isset($_GET['id'])) {
+                $stmt = $db->prepare("
+                    SELECT k.*, p.name AS pasien_name, p.id AS pasien_id_real, r.name AS ruangan_name 
+                    FROM kunjungan_rm k
+                    LEFT JOIN pasien p ON k.pasien_id = p.id
+                    LEFT JOIN ruangan r ON k.ruangan_id = r.id
+                    WHERE k.id = ?
+                ");
+                $stmt->execute([$_GET['id']]);
+                $item = $stmt->fetch(PDO::FETCH_ASSOC);
+                
+                if ($item) {
+                    // Fetch Details
+                    $stmtD = $db->prepare("SELECT kd.*, d.name AS dokumen_name FROM kelengkapan_dokumen kd LEFT JOIN dokumen d ON kd.dokumen_id = d.id WHERE kd.kunjungan_id = ?");
+                    $stmtD->execute([$_GET['id']]);
+                    $item['dokumen_detail'] = $stmtD->fetchAll(PDO::FETCH_ASSOC);
+                    
+                    // Decode arrays
+                    $item['status_kasus'] = json_decode($item['status_kasus'] ?? '[]', true) ?: $item['status_kasus'];
+                    $item['dokter_terlibat'] = json_decode($item['dokter_terlibat'] ?? '[]', true) ?: $item['dokter_terlibat'];
+                }
+                
+                echo json_encode($item);
+                break;
+            }
+
+            // 2. Fetch List with Pagination
             $startDate = $_GET['startDate'] ?? null;
             $endDate = $_GET['endDate'] ?? null;
             $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;

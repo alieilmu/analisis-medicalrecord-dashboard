@@ -77,72 +77,10 @@
 }
 
 /* --- Dok Select Custom Display (overlay trick) --- */
-.dok-select-wrapper {
-    position: relative;
-    width: 100%;
-}
-/* Styled fake-select visible to the user */
-.dok-select-display {
-    display: flex;
-    align-items: center;
-    padding: 0.3rem 0.4rem;
-    border: 1px solid var(--border-color, #E2E8F0);
-    border-radius: 4px;
-    background: var(--bg-surface, #fff);
-    font-size: 0.75rem;
-    color: var(--text-muted, #64748B);
-    overflow: hidden;
-    gap: 4px;
-    min-height: 28px;
-}
-.dok-select-display.has-value {
-    color: var(--text-dark, #0F172A);
-}
+/* (Basic overlay structure now in styles.css) */
 .dok-select-display.is-focused {
     border-color: var(--primary, #00AEEF);
     box-shadow: 0 0 0 2px rgba(0, 174, 239, 0.15);
-}
-/* Text zone: flex child that clips overflow */
-.dok-select-text-zone {
-    flex: 1;
-    overflow: hidden;
-    min-width: 0;
-    position: relative;
-}
-/* The animated span — must be its natural full width, NO overflow:hidden */
-.dok-select-text {
-    display: inline-block;
-    white-space: nowrap;
-}
-/* Running text — JS adds .is-marquee when text overflows the zone */
-.dok-select-display.is-marquee .dok-select-text {
-    animation: dok-marquee var(--marquee-dur, 8s) ease-in-out infinite;
-}
-@keyframes dok-marquee {
-    /* Pause at start (show beginning of text) */
-    0%,  10% { transform: translateX(0); }
-    /* Slide forward to show end of text */
-    40%, 60% { transform: translateX(var(--marquee-dist, -80px)); }
-    /* Slide back to beginning */
-    90%, 100% { transform: translateX(0); }
-}
-/* Caret icon */
-.dok-select-caret {
-    flex-shrink: 0;
-    font-size: 0.75rem;
-    color: var(--text-muted, #64748B);
-    line-height: 1;
-}
-/* Native select: sit on top fully transparent → receives all clicks */
-.dok-select-wrapper .select-dokumen-native {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-    z-index: 1;
-    font-size: 0.75rem;
 }
 
 /* Checklist (checkbox) columns: keep them tight */

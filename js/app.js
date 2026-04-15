@@ -1,6 +1,13 @@
 const API_BASE_URL = 'api';
 
-// Shared Global Memory
+// Shared Global Memory & Cache
+window.dataCache = {
+    unit: null,
+    dokter: null,
+    dokumen: null,
+    ruangan: null,
+    lastUpdate: {}
+};
 window.unitOptionsMemory = [];
 window.dokumenOptionsMemory = "";
 
@@ -8,31 +15,41 @@ document.addEventListener('DOMContentLoaded', () => {
     initDashboard();
 });
 
-async function fetchData(endpoint) {
+window.fetchData = async function(endpoint, useCache = false) {
+    // 1. If caching is requested, check if we have data and it's less than 5 minutes old
+    const cacheKey = endpoint.split('?')[0].replace('.php', '');
+    const now = Date.now();
+    if (useCache && window.dataCache[cacheKey] && (now - (window.dataCache.lastUpdate[cacheKey] || 0) < 300000)) {
+        return window.dataCache[cacheKey];
+    }
+
     try {
         const response = await fetch(`${API_BASE_URL}/${endpoint}`);
         if (!response.ok) {
-            let errorMsg = 'Network response was not ok';
+            let errorMsg = `HTTP Error: ${response.status}`;
             try {
                 const errorData = await response.json();
-                if (errorData && errorData.detail) {
-                    errorMsg = `${errorData.error || 'Error'}: ${errorData.detail}`;
-                } else if (errorData && errorData.error) {
-                    errorMsg = errorData.error;
-                }
-            } catch (e) {
-                // Not a JSON response
-            }
+                errorMsg = errorData.detail || errorData.error || errorMsg;
+            } catch (e) {}
             throw new Error(errorMsg);
         }
-        return await response.json();
+        
+        const data = await response.json();
+        
+        // 2. Update cache if this is a master data endpoint
+        if (window.dataCache.hasOwnProperty(cacheKey)) {
+            window.dataCache[cacheKey] = data;
+            window.dataCache.lastUpdate[cacheKey] = now;
+        }
+
+        return data;
     } catch (error) {
-        console.error('Fetch error:', error);
+        console.error(`Fetch error [${endpoint}]:`, error);
         throw error;
     }
 }
 
-function initDashboard() {
+window.initDashboard = function() {
     // 1. Set default dates (Current month)
     const now = new Date();
     const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
@@ -50,20 +67,38 @@ function initDashboard() {
         endInput.addEventListener('change', updateDashboardData);
     }
 
-    // 2. Initial Data Fetch
+    // 2. Pre-fetch Master Data (Silent background loading)
+    prefetchMasterData();
+
+    // 3. Initial Dashboard Data Fetch
     updateDashboardData();
 
-    // 3. Modal listeners
+    // 4. Modal listeners
     setupModalListeners();
 
-    // 4. Setup SPA Navigation
+    // 5. Setup SPA Navigation
     setupNavigation();
 
-    // 5. Initialize Theme
+    // 6. Initialize Theme
     initTheme();
 }
 
-async function updateDashboardData() {
+async function prefetchMasterData() {
+    const endpoints = ['unit.php', 'dokter.php', 'dokumen.php', 'ruangan.php'];
+    // Fetch in parallel
+    Promise.all(endpoints.map(ep => fetchData(ep))).then(results => {
+        console.log('[DATA] Master data pre-fetched successfully');
+        // Pre-fill memory for selects
+        const docs = results[2];
+        if (Array.isArray(docs)) {
+            window.dokumenOptionsMemory = docs.map(d => `<option value="${d.id}">${d.id} - ${d.name}</option>`).join('');
+        }
+    }).catch(err => {
+        console.warn('[DATA] Failed to pre-fetch some master data', err);
+    });
+}
+
+window.updateDashboardData = async function() {
     const startInput = document.getElementById('filterStartDate');
     const endInput = document.getElementById('filterEndDate');
 
@@ -517,15 +552,15 @@ window.editKunjungan = async function (id) {
                     </div>
                     <div class="form-group">
                         <label class="form-label">Tgl Masuk</label>
-                        <input type="date" name="tgl_masuk" value="${item.tgl_masuk}" class="form-control" readonly style="background:#f1f5f9;">
+                        <input type="date" name="tgl_masuk" value="${item.tgl_masuk ? item.tgl_masuk.split(' ')[0] : ''}" class="form-control" readonly style="background:#f1f5f9;">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Tgl Keluar</label>
-                        <input type="date" name="tgl_keluar" value="${item.tgl_keluar}" class="form-control" readonly style="background:#f1f5f9;">
+                        <input type="date" name="tgl_keluar" value="${item.tgl_keluar ? item.tgl_keluar.split(' ')[0] : ''}" class="form-control" readonly style="background:#f1f5f9;">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Tgl Terima RM</label>
-                        <input type="date" name="tgl_terima_rm" value="${item.tgl_terima_rm}" class="form-control" readonly style="background:#f1f5f9;">
+                        <input type="date" name="tgl_terima_rm" value="${item.tgl_terima_rm ? item.tgl_terima_rm.split(' ')[0] : ''}" class="form-control" readonly style="background:#f1f5f9;">
                     </div>
                     <div class="form-group">
                         <label class="form-label required">DPJP</label>
@@ -588,8 +623,16 @@ window.editKunjungan = async function (id) {
                             <tr>
                                 <th style="width:40px;">No</th>
                                 <th>Jenis Dokumen</th>
-                                <th title="Waktu">WKT</th><th title="Nama">NM</th><th title="Terbaca">BACA</th>
-                                <th title="Singkatan">SGKT</th><th title="Koreksi">KOR</th><th title="Kosong">KOS</th>
+                                <th title="Identitas Pasien">IDT</th>
+                                <th title="Waktu">WKT</th>
+                                <th title="Nama Lengkap">NM</th>
+                                <th title="Tandatangan Dokter">TDOK</th>
+                                <th title="Tandatangan Perawat">TPER</th>
+                                <th title="Tandatangan Pasien">TPAS</th>
+                                <th title="Terbaca">BACA</th>
+                                <th title="Singkatan">SGKT</th>
+                                <th title="Koreksi">KOR</th>
+                                <th title="Bagian Kosong">KOS</th>
                                 <th>Status</th>
                                 <th style="width:200px;">Tersangka</th>
                                 <th style="width:50px; text-align:center;">Aksi</th>
@@ -615,8 +658,13 @@ window.editKunjungan = async function (id) {
             const newRow = tbody.lastElementChild;
 
             // Set checkboxes
+            // Set authentication & completeness checkboxes
+            newRow.querySelector('[name="cek_idt[]"]').checked = detail.cek_idt == 1;
             newRow.querySelector('[name="cek_waktu[]"]').checked = detail.cek_waktu == 1;
             newRow.querySelector('[name="cek_nama[]"]').checked = detail.cek_nama == 1;
+            newRow.querySelector('[name="cek_tdok[]"]').checked = detail.cek_tdok == 1;
+            newRow.querySelector('[name="cek_tper[]"]').checked = detail.cek_tper == 1;
+            newRow.querySelector('[name="cek_tpas[]"]').checked = detail.cek_tpas == 1;
             newRow.querySelector('[name="cek_terbaca[]"]').checked = detail.cek_terbaca == 1;
             newRow.querySelector('[name="cek_singkatan[]"]').checked = detail.cek_singkatan == 1;
             newRow.querySelector('[name="cek_koreksi[]"]').checked = detail.cek_koreksi == 1;
@@ -676,12 +724,16 @@ window.editKunjungan = async function (id) {
                     dokumen_id: row.querySelector('[name="dokumen_id[]"]').value,
                     status_kelengkapan: row.querySelector('[name="status_kelengkapan[]"]').value,
                     pengisi_tersangka: tersangkaValue,
-                    cek_waktu: row.querySelector('[name="cek_waktu[]"]').checked ? 1 : 0,
-                    cek_nama: row.querySelector('[name="cek_nama[]"]').checked ? 1 : 0,
-                    cek_terbaca: row.querySelector('[name="cek_terbaca[]"]').checked ? 1 : 0,
-                    cek_singkatan: row.querySelector('[name="cek_singkatan[]"]').checked ? 1 : 0,
-                    cek_koreksi: row.querySelector('[name="cek_koreksi[]"]').checked ? 1 : 0,
-                    cek_bagian_kosong: row.querySelector('[name="cek_bagian_kosong[]"]').checked ? 1 : 0
+                    cek_idt: row.querySelector('[name="cek_idt[]"]')?.checked ? 1 : 0,
+                    cek_waktu: row.querySelector('[name="cek_waktu[]"]')?.checked ? 1 : 0,
+                    cek_nama: row.querySelector('[name="cek_nama[]"]')?.checked ? 1 : 0,
+                    cek_tdok: row.querySelector('[name="cek_tdok[]"]')?.checked ? 1 : 0,
+                    cek_tper: row.querySelector('[name="cek_tper[]"]')?.checked ? 1 : 0,
+                    cek_tpas: row.querySelector('[name="cek_tpas[]"]')?.checked ? 1 : 0,
+                    cek_terbaca: row.querySelector('[name="cek_terbaca[]"]')?.checked ? 1 : 0,
+                    cek_singkatan: row.querySelector('[name="cek_singkatan[]"]')?.checked ? 1 : 0,
+                    cek_koreksi: row.querySelector('[name="cek_koreksi[]"]')?.checked ? 1 : 0,
+                    cek_bagian_kosong: row.querySelector('[name="cek_bagian_kosong[]"]')?.checked ? 1 : 0
                 });
             });
 
@@ -866,17 +918,24 @@ function renderPrContent(item) {
                 note = '';
             } else if (det.status_kelengkapan === 'Belum Lengkap') {
                 const items = [];
-                if (det.cek_nama == 0) items.push('Nama');
-                if (det.cek_waktu == 0) items.push('Tanggal');
+                // Standard checks
+                if (det.cek_nama == 0) items.push('Nama Pasien');
+                if (det.cek_waktu == 0) items.push('Waktu/Tanggal');
+                if (det.cek_terbaca == 0) items.push('Keterbacaan');
                 if (det.cek_singkatan == 0) items.push('Singkatan');
-                if (det.cek_bagian_kosong == 0) items.push('Kolom Kosong');
-                if (det.cek_terbaca == 0) items.push('Terbaca');
-                if (det.cek_koreksi == 0) items.push('Koreksi');
+                if (det.cek_koreksi == 0) items.push('Cara Koreksi');
+                if (det.cek_bagian_kosong == 0) items.push('Bagian Kosong');
+                
+                // Detailed authentication checks
+                if (det.cek_idt == 0) items.push('ID Tenaga Medis');
+                if (det.cek_tdok == 0) items.push('Tandatangan Dokter');
+                if (det.cek_tper == 0) items.push('Tandatangan Perawat');
+                if (det.cek_tpas == 0) items.push('Tandatangan Pasien');
 
                 if (items.length > 0) {
-                    note = items.join(', ') + ' Sudah di Tandai';
+                    note = 'Belum Lengkap: ' + items.join(', ');
                 } else {
-                    note = 'Sudah di Tandai';
+                    note = 'Sudah ditandai (Belum Lengkap)';
                 }
             }
 
