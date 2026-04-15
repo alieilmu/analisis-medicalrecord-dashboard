@@ -9,7 +9,9 @@
 </div>
 
 <style>
-/* --- Wizard Container --- */
+/* ========================================================
+   Wizard Container
+   ======================================================== */
 .kunjungan-wizard-container {
     overflow: hidden;
     position: relative;
@@ -30,24 +32,162 @@
     flex: 0 0 50%;
 }
 
-/* --- Analisis Dokumen Table Scroll --- */
-.table-scroll-analisis {
-    overflow-x: auto;
+/* ========================================================
+   Dokumen Checklist Table  — no horizontal scroll
+   ======================================================== */
+.dokumen-table-wrapper {
     margin: 0;
     border-radius: 6px;
-    border: 1px solid var(--border-color);
-}
-.table-scroll-analisis .data-table {
-    min-width: 1100px;
-    border-collapse: collapse;
-    table-layout: fixed;
-}
-.table-scroll-analisis .data-table th,
-.table-scroll-analisis .data-table td {
-    vertical-align: middle;
+    border: 1px solid var(--border-color, #E2E8F0);
+    overflow: hidden;
 }
 
-/* --- Two-row header group labels --- */
+/* Use auto layout so the browser sizes columns naturally */
+.dokumen-table-wrapper .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;        /* ← KEY FIX: was 'fixed' */
+}
+
+.dokumen-table-wrapper .data-table th,
+.dokumen-table-wrapper .data-table td {
+    vertical-align: middle;
+    padding: 0.45rem 0.5rem;
+}
+
+/* ---- Column widths via <th> hints ---- */
+/* No column */
+.dokumen-table-wrapper .data-table th:first-child,
+.dokumen-table-wrapper .data-table td:first-child {
+    width: 36px;
+    text-align: center;
+    white-space: nowrap;
+}
+/* Aksi column */
+.dokumen-table-wrapper .data-table th:last-child,
+.dokumen-table-wrapper .data-table td:last-child {
+    width: 40px;
+    text-align: center;
+}
+
+/* Jenis Dokumen: give it room but not too greedy */
+.dokumen-table-wrapper .data-table .col-dokumen-name {
+    min-width: 160px;
+    max-width: 220px;
+}
+
+/* --- Dok Select Custom Display (overlay trick) --- */
+.dok-select-wrapper {
+    position: relative;
+    width: 100%;
+}
+/* Styled fake-select visible to the user */
+.dok-select-display {
+    display: flex;
+    align-items: center;
+    padding: 0.3rem 0.4rem;
+    border: 1px solid var(--border-color, #E2E8F0);
+    border-radius: 4px;
+    background: var(--bg-surface, #fff);
+    font-size: 0.75rem;
+    color: var(--text-muted, #64748B);
+    overflow: hidden;
+    gap: 4px;
+    min-height: 28px;
+}
+.dok-select-display.has-value {
+    color: var(--text-dark, #0F172A);
+}
+.dok-select-display.is-focused {
+    border-color: var(--primary, #00AEEF);
+    box-shadow: 0 0 0 2px rgba(0, 174, 239, 0.15);
+}
+/* Text zone: flex child that clips overflow */
+.dok-select-text-zone {
+    flex: 1;
+    overflow: hidden;
+    min-width: 0;
+    position: relative;
+}
+/* The animated span — must be its natural full width, NO overflow:hidden */
+.dok-select-text {
+    display: inline-block;
+    white-space: nowrap;
+}
+/* Running text — JS adds .is-marquee when text overflows the zone */
+.dok-select-display.is-marquee .dok-select-text {
+    animation: dok-marquee var(--marquee-dur, 8s) ease-in-out infinite;
+}
+@keyframes dok-marquee {
+    /* Pause at start (show beginning of text) */
+    0%,  10% { transform: translateX(0); }
+    /* Slide forward to show end of text */
+    40%, 60% { transform: translateX(var(--marquee-dist, -80px)); }
+    /* Slide back to beginning */
+    90%, 100% { transform: translateX(0); }
+}
+/* Caret icon */
+.dok-select-caret {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    color: var(--text-muted, #64748B);
+    line-height: 1;
+}
+/* Native select: sit on top fully transparent → receives all clicks */
+.dok-select-wrapper .select-dokumen-native {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 1;
+    font-size: 0.75rem;
+}
+
+/* Checklist (checkbox) columns: keep them tight */
+.dokumen-table-wrapper th.col-checklist,
+.dokumen-table-wrapper td.col-checklist {
+    width: 38px !important;
+    min-width: 38px;
+    max-width: 38px;
+    text-align: center !important;
+    padding: 0.3rem 0 !important;
+    white-space: nowrap;
+}
+.dokumen-table-wrapper td.col-checklist input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    cursor: pointer;
+}
+
+/* Status column */
+.dokumen-table-wrapper .col-status {
+    width: 115px;
+    min-width: 100px;
+}
+.dokumen-table-wrapper .col-status select.form-control {
+    padding: 0.3rem 0.4rem;
+    font-size: 0.75rem;
+}
+
+/* Tersangka column: allow the searchable-select to stay contained */
+.dokumen-table-wrapper .col-tersangka {
+    min-width: 170px;
+    width: 22%;
+}
+.dokumen-table-wrapper .col-tersangka .searchable-select-container {
+    min-width: 0;
+    width: 100%;
+}
+.dokumen-table-wrapper .col-tersangka .searchable-select-display {
+    font-size: 0.75rem;
+    padding: 0.3rem 0.5rem;
+    min-height: unset;
+}
+
+/* ---- Header group labels (2-row header) ---- */
 .header-autentikasi,
 .header-penulisan {
     text-align: center !important;
@@ -55,7 +195,8 @@
     font-weight: 700;
     letter-spacing: 0.05em;
     padding: 0.3rem 0.25rem !important;
-    border-bottom: 1px solid var(--border-color) !important;
+    border-bottom: 1px solid var(--border-color, #E2E8F0) !important;
+    white-space: nowrap;
 }
 .header-autentikasi {
     background-color: #e0f2ff !important;
@@ -69,20 +210,31 @@
     text-align: center !important;
     font-size: 0.65rem !important;
     font-weight: 700;
+    white-space: nowrap;
 }
 
-/* Sub-header cells (row 2) matching groups */
-.col-checklist.compact-cell {
-    width: 40px !important;
-    min-width: 40px !important;
-    max-width: 40px !important;
+/* Sub-header cells (row 2) matching group colours */
+th.col-checklist.compact-cell {
     font-size: 0.6rem !important;
     text-align: center !important;
     padding: 0.3rem 0 !important;
     white-space: nowrap;
 }
+th.col-checklist.compact-cell[title*="WAKTU"],
+th.col-checklist.compact-cell[title*="NAMA"],
+th.col-checklist.compact-cell[title*="TTD"] {
+    background-color: #e0f2ff;
+}
+th.col-checklist.compact-cell[title*="TERBACA"],
+th.col-checklist.compact-cell[title*="SINGKATAN"],
+th.col-checklist.compact-cell[title*="KOREKSI"],
+th.col-checklist.compact-cell[title*="BAGIAN"] {
+    background-color: #f0fdf4;
+}
 
-/* --- Form Field Validation --- */
+/* ========================================================
+   Form Field Validation
+   ======================================================== */
 .form-control.is-invalid {
     border-color: var(--danger) !important;
     box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
@@ -250,21 +402,18 @@
                         </button>
                     </div>
 
-                    <div class="table-container table-scroll-analisis" style="margin-bottom: 2rem;">
+                    <div class="dokumen-table-wrapper" style="margin-bottom: 1rem;">
                         <table class="data-table" id="tableDokumenMasuk">
                             <thead>
                                 <tr>
-                                    <th rowspan="2" style="width: 40px;">No</th>
-                                    <th rowspan="2" style="width: 25%;">Jenis Dokumen</th>
-                                    <th class="header-identitas" rowspan="2" title="IDENTITAS PASIEN">
-                                        IDT</th>
-                                    <th colspan="5" class="header-autentikasi">
-                                        AUTENTIKASI</th>
-                                    <th colspan="4" class="header-penulisan">
-                                        PENULISAN</th>
-                                    <th rowspan="2" style="width: 120px;">Status</th>
-                                    <th rowspan="2" style="width: 25%;">Tersangka / Unit Pengampu</th>
-                                    <th rowspan="2" style="width: 50px; text-align: center;">Aksi</th>
+                                    <th rowspan="2" style="width: 36px;">No</th>
+                                    <th rowspan="2">Jenis Dokumen</th>
+                                    <th class="header-identitas col-checklist compact-cell" rowspan="2" title="IDENTITAS PASIEN">IDT</th>
+                                    <th colspan="5" class="header-autentikasi">AUTENTIKASI</th>
+                                    <th colspan="4" class="header-penulisan">PENULISAN</th>
+                                    <th rowspan="2" style="width: 110px;">Status</th>
+                                    <th rowspan="2" style="width: 22%;">Tersangka / Unit</th>
+                                    <th rowspan="2" style="width: 36px; text-align: center;">Aksi</th>
                                 </tr>
                                 <tr>
                                     <th title="WAKTU" class="col-checklist compact-cell">WKT</th>
@@ -283,6 +432,8 @@
                             </tbody>
                         </table>
                     </div>
+                    <!-- Pagination for Dokumen Table -->
+                    <div id="paginasiDokumenMasuk" style="margin-bottom: 1.5rem;"></div>
                     <div id="dokumenWarning" class="alert alert-warning"
                         style="display: none; margin-bottom: 1rem; font-size: 0.875rem;">
                         Tambahkan setidaknya satu dokumen untuk menyimpan riwayat.

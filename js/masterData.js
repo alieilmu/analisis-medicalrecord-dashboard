@@ -1991,6 +1991,101 @@ function reindexDokumenRows() {
         const rowNumCol = row.querySelector('.row-number');
         if (rowNumCol) rowNumCol.textContent = index + 1;
     });
+    // Refresh pagination after reindex
+    renderDokumenPagination();
+}
+
+/** Pagination state for the dokumen analysis table */
+window._dokumenPage = window._dokumenPage || 1;
+const DOKUMEN_PAGE_SIZE = 10;
+
+/**
+ * Renders at most DOKUMEN_PAGE_SIZE rows of tbodyDokumenMasuk,
+ * hiding the rest via display:none. Draws pagination controls
+ * in #paginasiDokumenMasuk styled identically to the master-data tables.
+ */
+function renderDokumenPagination() {
+    const tbody = document.getElementById('tbodyDokumenMasuk');
+    const container = document.getElementById('paginasiDokumenMasuk');
+    if (!tbody) return;
+
+    const allRows = Array.from(tbody.children);
+    const total = allRows.length;
+    const totalPages = Math.max(1, Math.ceil(total / DOKUMEN_PAGE_SIZE));
+
+    // Clamp current page
+    if (window._dokumenPage > totalPages) window._dokumenPage = totalPages;
+    if (window._dokumenPage < 1) window._dokumenPage = 1;
+
+    const startIdx = (window._dokumenPage - 1) * DOKUMEN_PAGE_SIZE;
+    const endIdx   = startIdx + DOKUMEN_PAGE_SIZE;
+
+    // Show / hide rows
+    allRows.forEach((row, i) => {
+        row.style.display = (i >= startIdx && i < endIdx) ? '' : 'none';
+    });
+
+    // No need for controls if everything fits on one page
+    if (!container) return;
+    if (totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+    }
+
+    const startItem = startIdx + 1;
+    const endItem   = Math.min(endIdx, total);
+
+    let html = `
+        <div class="pagination">
+            <div class="page-info">Menampilkan ${startItem}–${endItem} dari ${total} dokumen</div>
+            <div class="page-controls">
+                <button class="btn btn-outline btn-page" ${window._dokumenPage === 1 ? 'disabled' : ''}
+                    onclick="window.goDokumenPage(${window._dokumenPage - 1})">
+                    <i class="ph ph-caret-left"></i>
+                </button>`;
+
+    const maxButtons = 5;
+    let startPage = Math.max(1, window._dokumenPage - Math.floor(maxButtons / 2));
+    let endPage   = Math.min(totalPages, startPage + maxButtons - 1);
+    if (endPage - startPage < maxButtons - 1) startPage = Math.max(1, endPage - maxButtons + 1);
+
+    for (let i = startPage; i <= endPage; i++) {
+        html += `<button class="btn btn-outline btn-page ${i === window._dokumenPage ? 'active' : ''}"
+            onclick="window.goDokumenPage(${i})">${i}</button>`;
+    }
+
+    html += `
+                <button class="btn btn-outline btn-page" ${window._dokumenPage === totalPages ? 'disabled' : ''}
+                    onclick="window.goDokumenPage(${window._dokumenPage + 1})">
+                    <i class="ph ph-caret-right"></i>
+                </button>
+            </div>
+        </div>`;
+
+    container.innerHTML = html;
+}
+
+/** Jump to a specific page of the dokumen table */
+window.goDokumenPage = function (page) {
+    window._dokumenPage = page;
+    renderDokumenPagination();
+    // Re-measure marquee for rows that just became visible
+    refreshAllVisibleDokLabels();
+};
+
+/**
+ * Re-runs refreshDokLabel for every currently-visible row in the dokumen table.
+ * Needed because rows hidden via display:none have 0 dimensions, so we must
+ * re-measure once they become visible through pagination.
+ */
+function refreshAllVisibleDokLabels() {
+    const tbody = document.getElementById('tbodyDokumenMasuk');
+    if (!tbody) return;
+    Array.from(tbody.querySelectorAll('tr')).forEach(row => {
+        if (row.style.display === 'none') return; // skip hidden rows
+        const select = row.querySelector('select[name="dokumen_id[]"]');
+        if (select) refreshDokLabel(select);
+    });
 }
 
 function setupPasienAutofill() {
@@ -2104,11 +2199,22 @@ async function addDokumenRow(docId = null, isAuto = false, targetTbodyId = 'tbod
 
     tr.innerHTML = `
         <td class="row-number" style="text-align:center; font-weight:500;">${rowCount + 1}</td>
-        <td>
-            <select id="${uniqueId}" name="dokumen_id[]" class="form-control" required style="min-width: 180px;" onchange="handleDokumenSelect(this)">
-                <option value="" disabled ${!docId ? 'selected' : ''}>Pilih Dokumen...</option>
-                ${dokumenOptionsMemory || '<option value="" disabled>Gagal memuat list, refresh halaman.</option>'}
-            </select>
+        <td class="col-dokumen-name">
+            <div class="dok-select-wrapper">
+                <div class="dok-select-display" id="disp_${uniqueId}">
+                    <div class="dok-select-text-zone">
+                        <span class="dok-select-text">Pilih Dokumen...</span>
+                    </div>
+                    <i class="ph ph-caret-down dok-select-caret"></i>
+                </div>
+                <select id="${uniqueId}" name="dokumen_id[]" class="select-dokumen-native" required
+                    onchange="handleDokumenSelect(this)"
+                    onfocus="document.getElementById('disp_${uniqueId}')?.classList.add('is-focused')"
+                    onblur="document.getElementById('disp_${uniqueId}')?.classList.remove('is-focused')">
+                    <option value="" disabled ${!docId ? 'selected' : ''}>Pilih Dokumen...</option>
+                    ${dokumenOptionsMemory || '<option value="" disabled>Gagal memuat list, refresh halaman.</option>'}
+                </select>
+            </div>
         </td>
         <td class="col-checklist"><input type="checkbox" name="cek_idt[]" value="1" checked onchange="updateRowStatus(this)"></td>
         <td class="col-checklist"><input type="checkbox" name="cek_waktu[]" value="1" checked onchange="updateRowStatus(this)"></td>
@@ -2120,27 +2226,29 @@ async function addDokumenRow(docId = null, isAuto = false, targetTbodyId = 'tbod
         <td class="col-checklist"><input type="checkbox" name="cek_singkatan[]" value="1" checked onchange="updateRowStatus(this)"></td>
         <td class="col-checklist"><input type="checkbox" name="cek_koreksi[]" value="1" checked onchange="updateRowStatus(this)"></td>
         <td class="col-checklist"><input type="checkbox" name="cek_bagian_kosong[]" value="1" checked onchange="updateRowStatus(this)"></td>
-        <td>
+        <td class="col-status">
             <select name="status_kelengkapan[]" class="form-control" required onchange="handleStatusChange(this)">
                 <option value="Lengkap">Lengkap</option>
                 <option value="Belum Lengkap">Belum Lengkap</option>
                 <option value="Tidak Ada">Tidak Ada</option>
             </select>
         </td>
-        <td>
-            <div class="tersangka-container" style="min-width: 200px;">
-                <select id="${tersangkaId}" name="pengisi_tersangka[]" class="form-control" multiple>
-                    <option value="">Pilih Unit...</option>
-                </select>
-            </div>
+        <td class="col-tersangka">
+            <select id="${tersangkaId}" name="pengisi_tersangka[]" class="form-control" multiple>
+                <option value="">Pilih Unit...</option>
+            </select>
         </td>
-        <td style="text-align: center;">
+        <td>
             <button type="button" class="btn-icon-only text-danger" onclick="removeDokumenRow(this)" title="Hapus Dokumen">
                 <i class="ph ph-trash"></i>
             </button>
         </td>
     `;
     tbody.appendChild(tr);
+    // Auto-jump to last page so the new row is visible
+    const totalAfter = tbody.children.length;
+    window._dokumenPage = Math.ceil(totalAfter / DOKUMEN_PAGE_SIZE);
+    renderDokumenPagination();
 
     // Set value BEFORE initializing searchable select
     if (docId) {
@@ -2148,8 +2256,9 @@ async function addDokumenRow(docId = null, isAuto = false, targetTbodyId = 'tbod
         select.value = docId;
     }
 
-    // Initialize the searchable select for this row
-    initSearchableSelect(uniqueId, 'Pilih Dokumen...');
+    // NOTE: We do NOT use initSearchableSelect for the Jenis Dokumen column inside table rows.
+    // The native <select> is more appropriate here (compact, no overflow issues in a narrow table cell).
+    // Style it with the compact helper class set in the HTML template.
 
     // If docId is provided, trigger the side effects (fetch units)
     if (docId) {
@@ -2181,6 +2290,9 @@ async function handleDokumenSelect(select) {
     const docId = select.value;
     const tr = select.closest('tr');
     const selectTersangka = tr.querySelector('select[name="pengisi_tersangka[]"]');
+
+    // Update the marquee label immediately when a doc is selected
+    refreshDokLabel(select);
 
     if (!docId || !selectTersangka) return;
 
@@ -2261,6 +2373,43 @@ async function handleDokumenSelect(select) {
     }
 }
 
+/**
+ * Refreshes the overlay display for the Jenis Dokumen cell.
+ * Shows selected text with a running-text (marquee) animation when it overflows.
+ */
+function refreshDokLabel(selectEl) {
+    if (!selectEl) return;
+    const displayEl = document.getElementById('disp_' + selectEl.id);
+    if (!displayEl) return;
+    const zone     = displayEl.querySelector('.dok-select-text-zone');
+    const textSpan = displayEl.querySelector('.dok-select-text');
+    if (!zone || !textSpan) return;
+
+    const selectedOpt = selectEl.options[selectEl.selectedIndex];
+    const text = (selectedOpt && !selectedOpt.disabled) ? selectedOpt.text : '';
+
+    textSpan.textContent = text || 'Pilih Dokumen...';
+    displayEl.classList.toggle('has-value', !!text);
+    displayEl.classList.remove('is-marquee');
+    displayEl.style.removeProperty('--marquee-dist');
+    displayEl.style.removeProperty('--marquee-dur');
+
+    if (!text) return;
+
+    // Measure after browser renders the new text
+    requestAnimationFrame(() => {
+        // overflow = how many px the text exceeds the visible zone
+        const overflow = textSpan.scrollWidth - zone.clientWidth;
+        if (overflow > 2) {
+            const speed = 21; // px per second (75% of original 28)
+            const dur   = Math.max(4, overflow / speed);
+            displayEl.style.setProperty('--marquee-dist', `-${overflow}px`);
+            displayEl.style.setProperty('--marquee-dur',  `${dur}s`);
+            displayEl.classList.add('is-marquee');
+        }
+    });
+}
+
 function handleStatusChange(selectElem) {
     const tr = selectElem.closest('tr');
     if (!tr) return;
@@ -2298,9 +2447,16 @@ function removeDokumenRow(btn) {
     const tr = btn.closest('tr');
     const tbody = tr.parentNode;
     tr.remove();
+    // Re-index visible numbers
     Array.from(tbody.children).forEach((row, index) => {
-        row.querySelector('.row-number').textContent = index + 1;
+        const numCell = row.querySelector('.row-number');
+        if (numCell) numCell.textContent = index + 1;
     });
+    // If current page is now empty (e.g. deleted the only row on last page), go back one page
+    const total      = tbody.children.length;
+    const totalPages = Math.max(1, Math.ceil(total / DOKUMEN_PAGE_SIZE));
+    if (window._dokumenPage > totalPages) window._dokumenPage = totalPages;
+    renderDokumenPagination();
 }
 
 function resetFormKunjungan() {
