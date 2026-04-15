@@ -14,6 +14,8 @@
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <!-- Styles -->
     <link rel="stylesheet" href="css/styles.css">
+    <!-- SweetAlert2 (Beautiful Popups) -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <!-- Auth Check -->
     <script src="js/auth.js"></script>
     <script>checkSession();</script>
@@ -33,10 +35,16 @@
             <nav class="sidebar-nav">
                 <p class="nav-label">MENU UTAMA</p>
                 <ul class="nav-list">
-                    <li class="nav-item active">
+                    <li class="nav-item">
                         <a href="#" class="nav-link" data-target="view-dashboard">
                             <i class="ph ph-squares-four"></i>
                             <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="nav-item active">
+                        <a href="#" class="nav-link" data-target="view-resume-analisis">
+                            <i class="ph ph-clipboard-text"></i>
+                            <span>Resume Analisis</span>
                         </a>
                     </li>
                     <li class="nav-item">
@@ -48,10 +56,17 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="#" class="nav-link" data-target="view-laporan">
+                        <a href="#" class="nav-link dropdown-toggle" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'; return false;">
                             <i class="ph ph-chart-line-up"></i>
                             <span>Laporan Analisis</span>
+                            <i class="ph ph-caret-down ml-auto"></i>
                         </a>
+                        <ul class="submenu" style="display:none; list-style:none; padding-left:2.5rem; margin-top:0.25rem;">
+                            <li class="nav-item mb-1"><a href="#" data-target="view-laporan-klpcm" class="nav-link" style="padding:0.5rem; font-size:0.875rem;">Laporan KLPCM</a></li>
+                            <li class="nav-item mb-1"><a href="#" data-target="view-laporan-dmr" class="nav-link" style="padding:0.5rem; font-size:0.875rem;">Laporan DMR</a></li>
+                            <li class="nav-item mb-1"><a href="#" data-target="view-laporan-informed" class="nav-link" style="padding:0.5rem; font-size:0.875rem;">Laporan Inf. Consent</a></li>
+                            <li class="nav-item mb-1"><a href="#" data-target="view-laporan-resume" class="nav-link" style="padding:0.5rem; font-size:0.875rem;">Laporan Resume Medis</a></li>
+                        </ul>
                     </li>
                 </ul>
 
@@ -141,19 +156,37 @@
             <!-- Dynamic Views Container -->
             <div class="content-wrapper">
 
-                <!-- VIEW: Dashboard Utama -->
-                <section id="view-dashboard" class="view-section active">
+                <!-- VIEW: Dashboard Utama (Empty Placeholder) -->
+                <section id="view-dashboard" class="view-section">
                     <div class="page-header">
                         <div>
-                            <h1 class="page-title">Ikhtisar Analisis Dokumen</h1>
+                            <h1 class="page-title">Dashboard</h1>
+                            <p class="page-subtitle">Halaman Utama</p>
+                        </div>
+                    </div>
+                    <div class="card p-4 text-center text-muted" style="border: 2px dashed var(--border-color); background: transparent;">
+                        <i class="ph ph-squares-four mb-3" style="font-size: 3rem; color: var(--gray-400);"></i>
+                        <h3>Dashboard Kosong</h3>
+                        <p>Halaman ini sedang dalam pengembangan.</p>
+                    </div>
+                </section>
+
+                <!-- VIEW: Resume Analisis -->
+                <section id="view-resume-analisis" class="view-section active">
+                    <div class="page-header">
+                        <div>
+                            <h1 class="page-title">Resume Analisis</h1>
                             <p class="page-subtitle">Pantau status analisis dokumen rekam medis pasien rawat inap hari
                                 ini.</p>
                         </div>
-                        <div class="date-filter-range" style="display: flex; align-items: center; gap: 0.5rem; background: var(--bg-card); padding: 0.5rem 1rem; border-radius: 12px; border: 1px solid var(--border-color);">
+                        <div class="date-filter-range"
+                            style="display: flex; align-items: center; gap: 0.5rem; background: var(--bg-card); padding: 0.5rem 1rem; border-radius: 12px; border: 1px solid var(--border-color);">
                             <i class="ph ph-calendar-blank text-primary"></i>
-                            <input type="date" id="filterStartDate" class="form-control-plain" style="border:none; background:transparent; padding:0; outline:none; font-family:inherit; color:var(--text-dark);">
+                            <input type="date" id="filterStartDate" class="form-control-plain"
+                                style="border:none; background:transparent; padding:0; outline:none; font-family:inherit; color:var(--text-dark);">
                             <span>s/d</span>
-                            <input type="date" id="filterEndDate" class="form-control-plain" style="border:none; background:transparent; padding:0; outline:none; font-family:inherit; color:var(--text-dark);">
+                            <input type="date" id="filterEndDate" class="form-control-plain"
+                                style="border:none; background:transparent; padding:0; outline:none; font-family:inherit; color:var(--text-dark);">
                         </div>
                     </div>
 
@@ -326,9 +359,27 @@
                         <strong>Master Data > Data Pasien</strong>.
                     </p>
                 </section>
-                <section id="view-laporan" class="view-section">
+                <section id="view-laporan-klpcm" class="view-section">
                     <div class="page-header">
-                        <h1 class="page-title">Laporan Analisis</h1>
+                        <h1 class="page-title">Laporan KLPCM</h1>
+                    </div>
+                    <p>Halaman ini sedang dalam pengembangan. Filter: Per Dokter, Unit, KSM.</p>
+                </section>
+                <section id="view-laporan-dmr" class="view-section">
+                    <div class="page-header">
+                        <h1 class="page-title">Laporan DMR</h1>
+                    </div>
+                    <p>Halaman ini sedang dalam pengembangan.</p>
+                </section>
+                <section id="view-laporan-informed" class="view-section">
+                    <div class="page-header">
+                        <h1 class="page-title">Laporan Kelengkapan Informed Consent</h1>
+                    </div>
+                    <p>Halaman ini sedang dalam pengembangan.</p>
+                </section>
+                <section id="view-laporan-resume" class="view-section">
+                    <div class="page-header">
+                        <h1 class="page-title">Laporan Kelengkapan Resume Medis</h1>
                     </div>
                     <p>Halaman ini sedang dalam pengembangan.</p>
                 </section>

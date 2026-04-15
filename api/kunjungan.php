@@ -21,7 +21,22 @@ try {
             // Fetch Kunjungan with Pasien and Ruangan details
             $startDate = $_GET['startDate'] ?? null;
             $endDate = $_GET['endDate'] ?? null;
+            $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
+            $limit = isset($_GET['limit']) ? max(1, intval($_GET['limit'])) : 10;
+            $offset = ($page - 1) * $limit;
             
+            // Generate Count Query for Pagination
+            $countQuery = "SELECT COUNT(*) FROM kunjungan_rm k WHERE 1=1";
+            $countParams = [];
+            if ($startDate && $endDate) {
+                $countQuery .= " AND DATE(k.created_at) BETWEEN ? AND ?";
+                $countParams[] = $startDate;
+                $countParams[] = $endDate;
+            }
+            $stmtCount = $db->prepare($countQuery);
+            $stmtCount->execute($countParams);
+            $totalCount = $stmtCount->fetchColumn();
+
             $query = "
                 SELECT 
                     k.*, 
@@ -42,10 +57,20 @@ try {
                 $params[] = $endDate;
             }
             
-            $query .= " ORDER BY k.created_at DESC";
+            $query .= " ORDER BY k.created_at DESC LIMIT ? OFFSET ?";
+            $params[] = $limit;
+            $params[] = $offset;
             
+            // To pass parameters mixed with LIMIT correctly in PDO, we need to bind them.
             $stmt = $db->prepare($query);
-            $stmt->execute($params);
+            foreach ($params as $key => $val) {
+                if (is_int($val)) {
+                    $stmt->bindValue($key + 1, $val, PDO::PARAM_INT);
+                } else {
+                    $stmt->bindValue($key + 1, $val);
+                }
+            }
+            $stmt->execute();
             $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
             $stmtDetail = $db->prepare("
@@ -70,7 +95,15 @@ try {
                 $row['dokumen_detail'] = $stmtDetail->fetchAll(PDO::FETCH_ASSOC);
             }
             
-            echo json_encode($results);
+            echo json_encode([
+                'data' => $results,
+                'pagination' => [
+                    'total' => $totalCount,
+                    'page' => $page,
+                    'limit' => $limit,
+                    'totalPages' => ceil($totalCount / $limit)
+                ]
+            ]);
             break;
             
         case 'POST':
@@ -127,8 +160,8 @@ try {
             if (is_array($detail) && count($detail) > 0) {
                 $stmtDetail = $db->prepare("
                     INSERT INTO kelengkapan_dokumen 
-                    (kunjungan_id, dokumen_id, status_kelengkapan, pengisi_tersangka, cek_waktu, cek_nama, cek_terbaca, cek_singkatan, cek_koreksi, cek_bagian_kosong) 
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (kunjungan_id, dokumen_id, status_kelengkapan, pengisi_tersangka, cek_waktu, cek_nama, cek_terbaca, cek_singkatan, cek_koreksi, cek_bagian_kosong, cek_identitas, cek_ttd_dokter, cek_ttd_perawat, cek_ttd_pasien) 
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ");
                 
                 foreach ($detail as $row) {
@@ -142,7 +175,11 @@ try {
                         $row['cek_terbaca'] ?? 1,
                         $row['cek_singkatan'] ?? 1,
                         $row['cek_koreksi'] ?? 1,
-                        $row['cek_bagian_kosong'] ?? 1
+                        $row['cek_bagian_kosong'] ?? 1,
+                        $row['cek_identitas'] ?? 1,
+                        $row['cek_ttd_dokter'] ?? 1,
+                        $row['cek_ttd_perawat'] ?? 1,
+                        $row['cek_ttd_pasien'] ?? 1
                     ]);
                 }
             }
@@ -200,8 +237,8 @@ try {
                     $stmtDelete->execute([$data['id']]);
 
                     $stmtInsert = $db->prepare("INSERT INTO kelengkapan_dokumen 
-                        (kunjungan_id, dokumen_id, status_kelengkapan, pengisi_tersangka, cek_waktu, cek_nama, cek_terbaca, cek_singkatan, cek_koreksi, cek_bagian_kosong) 
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                        (kunjungan_id, dokumen_id, status_kelengkapan, pengisi_tersangka, cek_waktu, cek_nama, cek_terbaca, cek_singkatan, cek_koreksi, cek_bagian_kosong, cek_identitas, cek_ttd_dokter, cek_ttd_perawat, cek_ttd_pasien) 
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                     
                     foreach ($details as $row) {
                         $stmtInsert->execute([
@@ -214,7 +251,11 @@ try {
                             $row['cek_terbaca'],
                             $row['cek_singkatan'],
                             $row['cek_koreksi'],
-                            $row['cek_bagian_kosong']
+                            $row['cek_bagian_kosong'],
+                            $row['cek_identitas'] ?? 1,
+                            $row['cek_ttd_dokter'] ?? 1,
+                            $row['cek_ttd_perawat'] ?? 1,
+                            $row['cek_ttd_pasien'] ?? 1
                         ]);
                     }
 

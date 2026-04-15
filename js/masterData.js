@@ -4,7 +4,7 @@
  * Integrated with PHP backend API
  */
 
-// const API_BASE_URL = 'api'; // Sudah dideklarasikan di app.js
+// API_BASE_URL is inherited from app.js
 
 // Memory for dynamic lists to avoid redundant fetching
 // Memory for dynamic lists to avoid redundant fetching - initialized in app.js
@@ -2272,10 +2272,83 @@ function resetFormKunjungan() {
         initMasterKunjungan();
     }
 }
+/**
+ * Navigation & Wizard Logic for master-kunjungan.html
+ */
+
+function openKunjunganModal() {
+    const container = document.getElementById('kunjunganWizardContainer');
+    if (container) {
+        container.style.display = 'block';
+        // Scroll to form to make it obvious
+        container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+function resetFormKunjunganAndHide() {
+    if (confirm('Batalkan pengisian data kunjungan? Semua isian akan hilang.')) {
+        const formHeader = document.getElementById('formKunjunganData');
+        if (formHeader) formHeader.reset();
+        
+        const tbody = document.getElementById('tbodyDokumenMasuk');
+        if (tbody) tbody.innerHTML = '';
+        
+        const container = document.getElementById('kunjunganWizardContainer');
+        if (container) container.style.display = 'none';
+        
+        // Reset to step 1
+        goToStep1();
+    }
+}
+
+function goToStep1() {
+    const track = document.getElementById('wizardTrack');
+    if (track) track.style.transform = 'translateX(0)';
+    
+    const alert = document.getElementById('kunjunganActiveAlert');
+    if (alert) alert.style.setProperty('display', 'none', 'important');
+}
+
+function handleKunjunganHeaderSubmit(event) {
+    if (event) event.preventDefault();
+    
+    const pasId = document.getElementById('pasienId').value;
+    const dpjp = document.getElementById('dpjpName').value;
+    const ruangan = document.getElementById('ruanganId').value;
+
+    if (!pasId || !dpjp || !ruangan) {
+        showToast('Mohon lengkapi data pasien, DPJP, dan Ruangan', 'error');
+        return;
+    }
+    
+    // Update summary labels in Step 2
+    const pasName = document.getElementById('pasienName').value;
+    document.getElementById('lblKunjunganPasien').textContent = pasName;
+    document.getElementById('lblKunjunganRm').textContent = pasId;
+    
+    // Show active visit alert
+    const alert = document.getElementById('kunjunganActiveAlert');
+    if (alert) alert.style.setProperty('display', 'flex', 'important');
+
+    // Sync doctor names to tersangka selects
+    syncAllDokterToTersangka();
+
+    // Slide to Step 2
+    const track = document.getElementById('wizardTrack');
+    if (track) track.style.transform = 'translateX(-50%)';
+}
+
+function submitDokumenOnly() {
+    // This is called from the final 'Simpan Transaksi' button in Step 2
+    processKunjunganSubmission();
+}
 
 async function submitKunjungan(event) {
-    event.preventDefault();
+    if (event) event.preventDefault();
+    processKunjunganSubmission();
+}
 
+async function processKunjunganSubmission() {
     const idInput = document.getElementById('pasienId').value;
     if (!idInput) {
         showToast('Silakan cari dan pilih Pasien terlebih dahulu!', 'error');
@@ -2283,12 +2356,17 @@ async function submitKunjungan(event) {
     }
 
     const tbody = document.getElementById('tbodyDokumenMasuk');
-    if (tbody.children.length === 0) {
+    if (!tbody || tbody.children.length === 0) {
         showToast('Minimal harus ada 1 dokumen yang dicatat!', 'error');
+        if (document.getElementById('dokumenWarning')) {
+            document.getElementById('dokumenWarning').style.display = 'block';
+        }
         return;
     }
 
-    const formData = new FormData(event.target);
+    const formHeader = document.getElementById('formKunjunganData');
+    const formData = new FormData(formHeader);
+    
     const headerObj = {
         pasien_id: formData.get('pasien_id'),
         tgl_masuk: formData.get('tgl_masuk'),
@@ -2298,7 +2376,7 @@ async function submitKunjungan(event) {
         dpjp_name: formData.get('dpjp_name'),
         dokter_terlibat: formData.getAll('dokter_terlibat[]'),
         status_kasus: formData.getAll('status_kasus[]'),
-        keterangan: formData.get('keterangan'),
+        keterangan: document.getElementById('keteranganRM')?.value || formData.get('keterangan') || '',
         petugas_rm: sessionStorage.getItem('user_name') || 'Petugas Anonim'
     };
 
@@ -2341,11 +2419,22 @@ async function submitKunjungan(event) {
 
         if (!response.ok) throw new Error('Gagal menyimpan ke server');
         const resData = await response.json();
-        showToast(`Berhasil menyimpan Transaksi: ${resData.kunjungan_id}`, 'success');
+        
+        // Success feedback
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: 'Berhasil!',
+                text: `Transaksi berhasil disimpan (ID: ${resData.kunjungan_id})`,
+                icon: 'success',
+                confirmButtonText: 'OK'
+            }).then(() => {
+                location.reload(); // Simple refresh to clear state
+            });
+        } else {
+            alert(`Berhasil menyimpan Transaksi: ${resData.kunjungan_id}`);
+            location.reload();
+        }
 
-        document.getElementById('formKunjungan').reset();
-        tbody.innerHTML = '';
-        initMasterKunjungan();
     } catch (err) {
         console.error('Submit error:', err);
         showToast('Terjadi kesalahan sistem saat menyimpan data', 'error');

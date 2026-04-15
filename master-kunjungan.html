@@ -1,167 +1,235 @@
-<div class="page-header">
+<div class="page-header" style="display:flex; justify-content:space-between; align-items:center;">
     <div class="header-title">
         <h2>Analisis Dokumen</h2>
         <p>Analisis kelengkapan rekam medis pasien setelah selesai pelayanan rawat inap.</p>
     </div>
+    <button class="btn btn-primary" onclick="openKunjunganModal()">
+        <i class="ph ph-plus"></i> Input Kunjungan Baru
+    </button>
 </div>
 
-<div class="form-container">
-    <form id="formKunjungan" class="master-form" onsubmit="submitKunjungan(event)">
+<style>
+.kunjungan-wizard-container {
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    margin-top: 1rem;
+}
+.kunjungan-wizard-track {
+    display: flex;
+    width: 200%;
+    transition: transform 0.4s ease-in-out;
+}
+.kunjungan-wizard-step {
+    width: 100%;
+    padding: 1.5rem;
+    flex: 0 0 50%;
+}
+</style>
 
-        <!-- Section: Data Pasien -->
-        <div class="form-section">
-            <div class="form-header">
-                <h3><i class="ph ph-user"></i> Data Pasien & Kunjungan</h3>
-                <p>Informasi dasar mengenai identitas pasien dan waktu kunjungan.</p>
-            </div>
-            <div class="form-grid">
-                <div class="form-group" style="grid-column: 1 / -1; position: relative;">
-                    <label for="searchPasienRM" class="form-label required">Pencarian Pasien</label>
-                    <div class="input-with-icon">
-                        <i class="ph ph-magnifying-glass"></i>
-                        <input type="text" id="searchPasienRM" class="form-control"
-                            placeholder="Ketik No. RM atau Nama Pasien untuk mencari..." autocomplete="off"
-                            style="padding-left: 3rem;">
+<div class="form-container" id="kunjunganWizardContainer" style="display: none; padding: 0;">
+    <!-- Kunjungan Info Alert (Shown after modal submit in step 2) -->
+    <div id="kunjunganActiveAlert" class="alert alert-info d-flex align-items-center"
+        style="display: none !important; margin: 1.5rem 1.5rem 0 1.5rem;">
+        <i class="ph ph-info" style="font-size: 1.5rem; margin-right: 1rem;"></i>
+        <div>
+            <strong>Kunjungan Aktif:</strong> <span id="lblKunjunganPasien"></span> (<span id="lblKunjunganRm"></span>)<br>
+            <small>Silakan lengkapi tabel dokumen di bawah ini.</small>
+        </div>
+    </div>
+
+    <div class="kunjungan-wizard-container">
+        <div class="kunjungan-wizard-track" id="wizardTrack">
+            
+            <!-- ====== HEADER WIZARD (STEP 1) ====== -->
+            <div class="kunjungan-wizard-step" id="step1">
+                <div class="form-header">
+                    <h3><i class="ph ph-user"></i> Data Kunjungan Baru</h3>
+                    <p>Pencarian rekam medis dan penentuan detail rawat inap terakhir pasien.</p>
+                </div>
+                
+                <form id="formKunjunganData" class="kunjungan-form" onsubmit="handleKunjunganHeaderSubmit(event)">
+                    <div class="form-section mb-4">
+                        <div class="form-grid">
+                            <div class="form-group" style="grid-column: 1 / -1; position: relative;">
+                                <label for="searchPasienRM" class="form-label required">Pencarian Pasien</label>
+                                <div class="input-with-icon">
+                                    <i class="ph ph-magnifying-glass"></i>
+                                    <input type="text" id="searchPasienRM" class="form-control"
+                                        placeholder="Ketik No. RM atau Nama Pasien untuk mencari..." autocomplete="off"
+                                        style="padding-left: 3rem;">
+                                </div>
+                                <ul id="searchPasienResults" class="autocomplete-results" style="display: none;"></ul>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="pasienId" class="form-label required">No. Rekam Medis</label>
+                                <input type="text" id="pasienId" name="pasien_id" class="form-control" required readonly
+                                    style="background-color: var(--gray-100);">
+                            </div>
+                            <div class="form-group">
+                                <label for="pasienName" class="form-label">Nama Pasien</label>
+                                <input type="text" id="pasienName" class="form-control" readonly
+                                    style="background-color: var(--gray-100);">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="tglMasuk" class="form-label required">Tanggal Masuk (KRS)</label>
+                                <input type="date" id="tglMasuk" name="tgl_masuk" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="tglKeluar" class="form-label required">Tanggal Keluar (KRS)</label>
+                                <input type="date" id="tglKeluar" name="tgl_keluar" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="tglTerimaRM" class="form-label required">Tanggal Terima Berkas di RM</label>
+                                <input type="date" id="tglTerimaRM" name="tgl_terima_rm" class="form-control" required>
+                            </div>
+
+                            <!-- Physician Info Row -->
+                            <div class="form-grid-2-cols"
+                                style="grid-column: span 3; display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem;">
+                                <div class="form-group">
+                                    <label for="dpjpName" class="form-label required">DPJP (Dokter Penanggung Jawab Pelayanan)</label>
+                                    <select id="dpjpName" name="dpjp_name" class="form-control" required>
+                                        <option value="" disabled selected>Memuat data dokter...</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="dokterTerlibat" class="form-label">Dokter Terlibat Lainnya</label>
+                                    <select id="dokterTerlibat" name="dokter_terlibat[]" class="form-control" multiple>
+                                        <!-- Populated via JS -->
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <!-- Smart Autofill Results Dropdown -->
-                    <ul id="searchPasienResults" class="autocomplete-results" style="display: none;"></ul>
-                </div>
 
-                <div class="form-group">
-                    <label for="pasienId" class="form-label required">No. Rekam Medis</label>
-                    <input type="text" id="pasienId" name="pasien_id" class="form-control" required readonly
-                        style="background-color: var(--gray-100);">
-                </div>
-                <div class="form-group">
-                    <label for="pasienName" class="form-label">Nama Pasien</label>
-                    <input type="text" id="pasienName" class="form-control" readonly
-                        style="background-color: var(--gray-100);">
-                </div>
-
-                <div class="form-group">
-                    <label for="tglMasuk" class="form-label required">Tanggal Masuk (KRS)</label>
-                    <input type="date" id="tglMasuk" name="tgl_masuk" class="form-control" required>
-                </div>
-                <div class="form-group">
-                    <label for="tglKeluar" class="form-label required">Tanggal Keluar (KRS)</label>
-                    <input type="date" id="tglKeluar" name="tgl_keluar" class="form-control" required>
-                </div>
-                <div class="form-group">
-                    <label for="tglTerimaRM" class="form-label required">Tanggal Terima Berkas di RM</label>
-                    <input type="date" id="tglTerimaRM" name="tgl_terima_rm" class="form-control" required>
-                </div>
-
-                <!-- Physician Info Row -->
-                <div class="form-grid-2-cols"
-                    style="grid-column: span 3; display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem;">
-                    <div class="form-group">
-                        <label for="dpjpName" class="form-label required">DPJP (Dokter Penanggung Jawab
-                            Pelayanan)</label>
-                        <select id="dpjpName" name="dpjp_name" class="form-control" required>
-                            <option value="" disabled selected>Memuat data dokter...</option>
-                        </select>
+                    <!-- Section: Ruang Perawatan -->
+                    <div class="form-section" style="margin-top: 2rem;">
+                        <div class="form-header">
+                            <h3><i class="ph ph-door"></i> Ruang Perawatan Keluar</h3>
+                            <p>Silakan tentukan ruang perawatan tempat pasien keluar.</p>
+                        </div>
+                        <div class="form-group" style="max-width: 400px;">
+                            <label for="ruanganId" class="form-label required">Ruang Perawatan Keluar</label>
+                            <select id="ruanganId" name="ruangan_id" class="form-control" required>
+                                <option value="" disabled selected>Memuat data ruangan...</option>
+                            </select>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label for="dokterTerlibat" class="form-label">Dokter Terlibat Lainnya</label>
-                        <select id="dokterTerlibat" name="dokter_terlibat[]" class="form-control" multiple>
-                            <!-- Populated via JS -->
-                        </select>
+
+                    <div class="form-actions mt-4 d-flex" style="justify-content: flex-end; gap: 1rem;">
+                        <button type="button" class="btn btn-outline" onclick="resetFormKunjunganAndHide()">Batal</button>
+                        <button type="submit" class="btn btn-primary" id="btnLanjutDokumen"><i class="ph ph-arrow-right"></i> Selanjutnya</button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- ====== DETAIL KASUS & DOKUMEN CHECKLIST (STEP 2) ====== -->
+            <div class="kunjungan-wizard-step" id="step2">
+                
+                <!-- Section: Detail Kasus & Perawatan -->
+                <div class="form-section">
+                    <div class="form-header">
+                        <h3><i class="ph ph-activity"></i> Detail Kasus & Perawatan</h3>
+                        <p>Status prioritas dan keterangan akhir rekam medis.</p>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label class="form-label">Status Kasus Prioritas (Pilih yang relevan)</label>
+                        <div class="checkbox-group row-group" id="statusKasusGroup">
+                            <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="KLL">
+                                KLL</label>
+                            <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Hemodialisa">
+                                Hemodialisa</label>
+                            <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Transfusi">
+                                Transfusi</label>
+                            <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Operatif">
+                                Operatif</label>
+                            <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Intensif">
+                                Intensif</label>
+                            <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Persalinan">
+                                Persalinan</label>
+                            <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Meninggal">
+                                Meninggal</label>
+                            <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Rujuk">
+                                Rujuk</label>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </div>
 
-        <!-- Section: Detail Kasus & Perawatan -->
-        <div class="form-section" style="margin-top: 2rem;">
-            <div class="form-header">
-                <h3><i class="ph ph-activity"></i> Detail Kasus & Perawatan</h3>
-                <p>Status prioritas dan lokasi perawatan terakhir pasien.</p>
-            </div>
+                <!-- Section: Tabel Checklist Dokumen Dinamis -->
+                <div class="form-section" style="margin-top: 2rem; border-top: 1px solid var(--gray-200); padding-top: 1.5rem;">
+                    <div class="form-header d-flex" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h3><i class="ph ph-list-checks"></i> Kelengkapan Dokumen</h3>
+                            <p>Catat daftar dokumen yang diterima dan periksa kelengkapannya.</p>
+                        </div>
+                        <button type="button" class="btn btn-outline" onclick="addDokumenRow()">
+                            <i class="ph ph-plus"></i> Tambah Dokumen
+                        </button>
+                    </div>
 
-            <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label class="form-label">Status Kasus Prioritas (Pilih yang relevan)</label>
-                <div class="checkbox-group row-group" id="statusKasusGroup">
-                    <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="KLL"> KLL</label>
-                    <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Hemodialisa">
-                        Hemodialisa</label>
-                    <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Transfusi">
-                        Transfusi</label>
-                    <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Operatif">
-                        Operatif</label>
-                    <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Intensif">
-                        Intensif</label>
-                    <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Persalinan">
-                        Persalinan</label>
-                    <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Meninggal">
-                        Meninggal</label>
-                    <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Rujuk">
-                        Rujuk</label>
+                    <div class="table-container table-scroll-analisis" style="margin-bottom: 2rem;">
+                        <table class="data-table" id="tableDokumenMasuk">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2" style="width: 40px;">No</th>
+                                    <th rowspan="2" style="width: 25%;">Jenis Dokumen</th>
+                                    <th class="header-identitas" rowspan="2" title="IDENTITAS PASIEN">
+                                        IDT</th>
+                                    <th colspan="5" class="header-autentikasi">
+                                        AUTENTIKASI</th>
+                                    <th colspan="4" class="header-penulisan">
+                                        PENULISAN</th>
+                                    <th rowspan="2" style="width: 120px;">Status</th>
+                                    <th rowspan="2" style="width: 25%;">Tersangka / Unit Pengampu</th>
+                                    <th rowspan="2" style="width: 50px; text-align: center;">Aksi</th>
+                                </tr>
+                                <tr>
+                                    <th title="WAKTU" class="col-checklist compact-cell">WKT</th>
+                                    <th title="NAMA" class="col-checklist compact-cell">NM</th>
+                                    <th title="TTD DOKTER" class="col-checklist compact-cell">T.DOK</th>
+                                    <th title="TTD PERAWAT" class="col-checklist compact-cell">T.PER</th>
+                                    <th title="TTD PASIEN" class="col-checklist compact-cell">T.PAS</th>
+                                    <th title="TERBACA" class="col-checklist compact-cell">BACA</th>
+                                    <th title="SINGKATAN" class="col-checklist compact-cell">SGKT</th>
+                                    <th title="KOREKSI" class="col-checklist compact-cell">KOR</th>
+                                    <th title="BAGIAN KOSONG" class="col-checklist compact-cell">KOS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyDokumenMasuk">
+                                <!-- Baris akan ditambahkan via JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="dokumenWarning" class="alert alert-warning"
+                        style="display: none; margin-bottom: 1rem; font-size: 0.875rem;">
+                        Tambahkan setidaknya satu dokumen untuk menyimpan riwayat.
+                    </div>
+
+                    <div class="form-group mt-3">
+                        <label for="keteranganRM" class="form-label">Keterangan Tambahan</label>
+                        <textarea id="keteranganRM" name="keterangan" class="form-control" placeholder="Tulis catatan jika ada..."
+                            style="height: 60px;"></textarea>
+                    </div>
+
+                    <div class="form-actions mt-4 d-flex" style="justify-content: space-between; align-items: center;">
+                        <button type="button" class="btn btn-outline" onclick="goToStep1()"><i class="ph ph-arrow-left"></i> Kembali</button>
+                        <div style="display:flex; gap: 1rem;">
+                            <button type="button" class="btn btn-outline" onclick="resetFormKunjunganAndHide()">Batal</button>
+                            <button type="button" class="btn btn-primary" onclick="submitDokumenOnly()"><i
+                                    class="ph ph-floppy-disk"></i> Simpan Transaksi</button>
+                        </div>
+                    </div>
                 </div>
+                
             </div>
-
-            <div class="form-group" style="max-width: 400px;">
-                <label for="ruanganId" class="form-label required">Ruang Perawatan Keluar</label>
-                <select id="ruanganId" name="ruangan_id" class="form-control" required>
-                    <option value="" disabled selected>Memuat data ruangan...</option>
-                </select>
-            </div>
+            
         </div>
-
-        <!-- Section: Tabel Checklist Dokumen Dinamis -->
-        <div class="form-section" style="margin-top: 2rem;">
-            <div class="form-header d-flex" style="display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                    <h3><i class="ph ph-list-checks"></i> Kelengkapan Dokumen</h3>
-                    <p>Catat daftar dokumen yang diterima dan periksa kelengkapannya.</p>
-                </div>
-                <button type="button" class="btn btn-outline" onclick="addDokumenRow()">
-                    <i class="ph ph-plus"></i> Tambah Dokumen
-                </button>
-            </div>
-
-            <div class="table-container table-scroll-analisis" style="margin-bottom: 2rem;">
-                <table class="data-table" id="tableDokumenMasuk">
-                    <thead>
-                        <tr>
-                            <th rowspan="2" style="width: 40px;">No</th>
-                            <th rowspan="2" style="width: 25%;">Jenis Dokumen</th>
-                            <th colspan="2" class="header-autentikasi">
-                                AUTENTIKASI</th>
-                            <th colspan="4" class="header-penulisan">
-                                PENULISAN</th>
-                            <th rowspan="2" style="width: 120px;">Status</th>
-                            <th rowspan="2" style="width: 25%;">Tersangka / Unit Pengampu</th>
-                            <th rowspan="2" style="width: 50px; text-align: center;">Aksi</th>
-                        </tr>
-                        <tr>
-                            <th title="WAKTU" class="col-checklist compact-cell">WKT</th>
-                            <th title="NAMA" class="col-checklist compact-cell">NM</th>
-                            <th title="TERBACA" class="col-checklist compact-cell">BACA</th>
-                            <th title="SINGKATAN" class="col-checklist compact-cell">SGKT</th>
-                            <th title="KOREKSI" class="col-checklist compact-cell">KOR</th>
-                            <th title="BAGIAN KOSONG" class="col-checklist compact-cell">KOS</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbodyDokumenMasuk">
-                        <!-- Baris akan ditambahkan via JavaScript -->
-                    </tbody>
-                </table>
-            </div>
-            <div id="dokumenWarning" class="alert alert-warning"
-                style="display: none; margin-bottom: 1rem; font-size: 0.875rem;">
-                Tambahkan setidaknya satu dokumen untuk menyimpan riwayat.
-            </div>
-        </div>
-
-        <div class="form-group" style="margin-top: 1.5rem;">
-            <label for="keteranganRM" class="form-label">Keterangan Tambahan</label>
-            <textarea id="keteranganRM" name="keterangan" class="form-control" placeholder="Tulis catatan jika ada..."
-                style="height: 80px;"></textarea>
-        </div>
-
-        <div class="form-actions mt-4">
-            <button type="button" class="btn btn-outline" onclick="resetFormKunjungan()">Batal</button>
-            <button type="submit" class="btn btn-primary"><i class="ph ph-floppy-disk"></i> Simpan Transaksi</button>
-        </div>
-    </form>
+    </div>
 </div>

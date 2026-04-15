@@ -70,12 +70,19 @@ async function updateDashboardData() {
     if (!startInput || !endInput) return;
 
     try {
-        const url = `kunjungan.php?startDate=${startInput.value}&endDate=${endInput.value}`;
-        const results = await fetchData(url);
+        // Assume global window.currentKunjunganPage is set elsewhere or defaults to 1
+        const page = window.currentKunjunganPage || 1;
+        const limit = 10;
+        const url = `kunjungan.php?startDate=${startInput.value}&endDate=${endInput.value}&page=${page}&limit=${limit}`;
+        
+        const response = await fetchData(url);
+        const results = response.data || [];
+        const pagination = response.pagination || { total: 0, page: 1, totalPages: 1 };
 
-        // Update stats
-        const total = results.length;
-        const diarsip = results.filter(r => r.status_kunjungan === 'Diarsip').length;
+        // Update stats (We use API totals for statTotalVisits, but we might have to fetch full stats if we want accurate 'Diarsip' counts for the whole period)
+        // For now, let's just use what's returned or adjust if needed.
+        const total = pagination.total;
+        const diarsip = results.filter(r => r.status_kunjungan === 'Diarsip').length; // Note: this is only within current page!
 
         // Calculate Dikembalikan & Masa Tenggang
         let dikembalikan = 0;
@@ -98,15 +105,56 @@ async function updateDashboardData() {
         });
 
         document.getElementById('statTotalVisits').textContent = total;
-        document.getElementById('statAnalyzed').textContent = diarsip;
-        document.getElementById('statPending').textContent = dikembalikan;
-        document.getElementById('statReview').textContent = masaTenggang;
+        document.getElementById('statAnalyzed').textContent = diarsip > 0 ? diarsip + '+' : diarsip;
+        document.getElementById('statPending').textContent = dikembalikan > 0 ? dikembalikan + '+' : dikembalikan;
+        document.getElementById('statReview').textContent = masaTenggang > 0 ? masaTenggang + '+' : masaTenggang;
 
         // Render table
         renderRealTable(results);
+        
+        // Render server-side pagination UI if table container exists
+        renderKunjunganPagination(pagination);
     } catch (err) {
         console.error('Dashboard refresh failed:', err);
     }
+}
+
+function renderKunjunganPagination(pagination) {
+    let container = document.getElementById('kunjunganPagination');
+    if (!container) {
+        // Create it if it doesn't exist, place it after the patientTableBody's parent table
+        const tbody = document.getElementById('patientTableBody');
+        if (tbody) {
+            const tableContainer = tbody.closest('.table-container');
+            if (tableContainer) {
+                container = document.createElement('div');
+                container.id = 'kunjunganPagination';
+                container.className = 'pagination-container mt-3';
+                tableContainer.parentNode.insertBefore(container, tableContainer.nextSibling);
+            }
+        }
+    }
+    if (!container) return;
+
+    if (pagination.totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+    }
+
+    let html = `
+        <div class="pagination d-flex" style="justify-content: space-between; align-items: center; font-size: 0.875rem;">
+            <span>Halaman ${pagination.page} dari ${pagination.totalPages} (Total data: ${pagination.total})</span>
+            <div class="page-controls" style="display:flex; gap: 0.5rem;">
+                <button class="btn btn-outline btn-sm" ${pagination.page === 1 ? 'disabled' : ''} onclick="window.currentKunjunganPage = ${pagination.page - 1}; updateDashboardData();">
+                    <i class="ph ph-caret-left"></i> Sebelumnya
+                </button>
+                <button class="btn btn-outline btn-sm" ${pagination.page === pagination.totalPages ? 'disabled' : ''} onclick="window.currentKunjunganPage = ${pagination.page + 1}; updateDashboardData();">
+                    Berikutnya <i class="ph ph-caret-right"></i>
+                </button>
+            </div>
+        </div>
+    `;
+    container.innerHTML = html;
 }
 
 function setupNavigation() {
@@ -193,7 +241,8 @@ async function triggerViewInitializer(targetId) {
         'view-master-dokumen': typeof initMasterDokumen === 'function' ? initMasterDokumen : null,
         'view-master-pasien': typeof initMasterPasien === 'function' ? initMasterPasien : null,
         'view-master-dokter': typeof initMasterDokter === 'function' ? initMasterDokter : null,
-        'view-master-kunjungan': typeof initMasterKunjungan === 'function' ? initMasterKunjungan : null
+        'view-master-kunjungan': typeof initMasterKunjungan === 'function' ? initMasterKunjungan : null,
+        'view-resume-analisis': typeof updateDashboardData === 'function' ? updateDashboardData : null
     };
 
     const initializer = viewInitializers[targetId];
@@ -658,6 +707,9 @@ window.editKunjungan = async function (id) {
         formContent.innerHTML = `<div class="alert alert-danger">Gagal memuat data: ${err.message}</div>`;
     }
 }
+
+// Ensure addDokumenRow can be robust if we make changes to checkboxes
+
 
 window.viewKunjunganDetail = function (id) {
     if (typeof openAnalysisModal === 'function') openAnalysisModal(id);

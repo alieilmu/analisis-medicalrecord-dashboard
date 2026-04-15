@@ -34,7 +34,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     // Redirect to dashboard
                     window.location.href = 'index.html';
                 } else {
-                    errorMessage.textContent = result.message || 'Login failed';
+                    errorMessage.textContent = result.message || result.error || 'Login failed';
+                    if (result.detail) {
+                        console.error('Server detail:', result.detail);
+                    }
                     errorMessage.style.display = 'block';
                 }
             } catch (error) {
