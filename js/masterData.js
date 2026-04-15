@@ -1905,29 +1905,31 @@ async function initMasterKunjungan() {
  * Synchronizes all document tersangka tags that are marked as 'doctor'
  * with the currently selected DPJP name and Dokter Terlibat names.
  */
-function syncAllDokterToTersangka() {
-    const dpjpVal = document.getElementById('dpjpName')?.value || "";
-    const terlibatSelect = document.getElementById('dokterTerlibat');
+function syncAllDokterToTersangka(dpjpId = 'dpjpName', terlibatId = 'dokterTerlibat', targetTbodyId = 'tbodyDokumenMasuk') {
+    const dpjpVal = document.getElementById(dpjpId)?.value || "";
+    const terlibatSelect = document.getElementById(terlibatId);
     const terlibatVals = terlibatSelect ? Array.from(terlibatSelect.selectedOptions).map(o => o.value) : [];
 
-    const tersangkaSelects = document.querySelectorAll('select[name="pengisi_tersangka[]"]');
+    const tbody = document.getElementById(targetTbodyId);
+    if (!tbody) return;
+
+    const tersangkaSelects = tbody.querySelectorAll('select[name="pengisi_tersangka[]"]');
 
     tersangkaSelects.forEach(sel => {
         const tr = sel.closest('tr');
         const docSelect = tr.querySelector('select[name="dokumen_id[]"]');
         if (docSelect) {
-            // Re-trigger handleDokumenSelect to refresh the entire option list
-            // This is the cleanest way to handle multiple doctors changing
             handleDokumenSelect(docSelect);
         }
     });
 }
+window.syncAllDokterToTersangka = syncAllDokterToTersangka;
 
 /**
  * Automatically populates the document table based on selected categories
  */
-async function autoPopulateDocuments() {
-    const statusGroup = document.getElementById('statusKasusGroup');
+async function autoPopulateDocuments(groupEl = null, targetTbodyId = 'tbodyDokumenMasuk') {
+    const statusGroup = groupEl || document.getElementById('statusKasusGroup');
     if (!statusGroup) return;
 
     const checkedPills = statusGroup.querySelectorAll('input[type="checkbox"]:checked');
@@ -1943,7 +1945,7 @@ async function autoPopulateDocuments() {
         const requiredDocs = await fetchData(url);
         const requiredIds = requiredDocs.map(d => d.id);
 
-        const tbody = document.getElementById('tbodyDokumenMasuk');
+        const tbody = document.getElementById(targetTbodyId);
         if (!tbody) return;
 
         // --- 1. Cleanup Phase (Remove unneeded automated rows) ---
@@ -1960,40 +1962,41 @@ async function autoPopulateDocuments() {
         });
 
         // --- 2. Addition Phase (Add missing required rows) ---
-        // Refresh existing IDs after cleanup
-        const remainingIds = Array.from(tbody.querySelectorAll('tr'))
+        // Refresh existing IDs after cleanup (excluding rows that are currently being added)
+        const getRemainingIds = () => Array.from(tbody.querySelectorAll('tr'))
             .map(row => {
                 const sel = row.querySelector('select[name="dokumen_id[]"]');
                 return sel ? sel.value : "";
             }).filter(id => id !== "");
 
         for (const doc of requiredDocs) {
-            if (!remainingIds.includes(doc.id)) {
-                await addDokumenRow(doc.id, true);
+            if (!getRemainingIds().includes(doc.id)) {
+                await addDokumenRow(doc.id, true, targetTbodyId);
             }
         }
 
         // --- 3. Re-index row numbers ---
-        reindexDokumenRows();
+        reindexDokumenRows(targetTbodyId);
 
     } catch (err) {
         console.error("Auto-populate failed:", err);
     }
 }
+window.autoPopulateDocuments = autoPopulateDocuments;
 
-/**
- * Re-indexes the 'No' column in the document table to ensure continuous numbering.
- */
-function reindexDokumenRows() {
-    const tbody = document.getElementById('tbodyDokumenMasuk');
+function reindexDokumenRows(targetTbodyId = 'tbodyDokumenMasuk') {
+    const tbody = document.getElementById(targetTbodyId);
     if (!tbody) return;
     Array.from(tbody.children).forEach((row, index) => {
         const rowNumCol = row.querySelector('.row-number');
         if (rowNumCol) rowNumCol.textContent = index + 1;
     });
-    // Refresh pagination after reindex
-    renderDokumenPagination();
+    // Refresh pagination only for the main analysis table
+    if (targetTbodyId === 'tbodyDokumenMasuk' && typeof renderDokumenPagination === 'function') {
+        renderDokumenPagination();
+    }
 }
+window.reindexDokumenRows = reindexDokumenRows;
 
 /** Pagination state for the dokumen analysis table */
 window._dokumenPage = window._dokumenPage || 1;
@@ -2004,20 +2007,30 @@ const DOKUMEN_PAGE_SIZE = 10;
  * hiding the rest via display:none. Draws pagination controls
  * in #paginasiDokumenMasuk styled identically to the master-data tables.
  */
-function renderDokumenPagination() {
-    const tbody = document.getElementById('tbodyDokumenMasuk');
-    const container = document.getElementById('paginasiDokumenMasuk');
+function renderDokumenPagination(targetTbodyId = 'tbodyDokumenMasuk') {
+    const tbody = document.getElementById(targetTbodyId);
     if (!tbody) return;
+
+    const navId = targetTbodyId === 'tbodyDokumenMasuk' ? 'paginasiDokumenMasuk' : 'paginasiEditDokumen';
+    const container = document.getElementById(navId);
+    if (!container) return;
 
     const allRows = Array.from(tbody.children);
     const total = allRows.length;
     const totalPages = Math.max(1, Math.ceil(total / DOKUMEN_PAGE_SIZE));
 
-    // Clamp current page
-    if (window._dokumenPage > totalPages) window._dokumenPage = totalPages;
-    if (window._dokumenPage < 1) window._dokumenPage = 1;
+    // Get current page state
+    let page = targetTbodyId === 'tbodyDokumenMasuk' ? (window._dokumenPage || 1) : (window._editDokumenPage || 1);
 
-    const startIdx = (window._dokumenPage - 1) * DOKUMEN_PAGE_SIZE;
+    // Clamp current page
+    if (page > totalPages) page = totalPages;
+    if (page < 1) page = 1;
+
+    // Save back to global
+    if (targetTbodyId === 'tbodyDokumenMasuk') window._dokumenPage = page;
+    else window._editDokumenPage = page;
+
+    const startIdx = (page - 1) * DOKUMEN_PAGE_SIZE;
     const endIdx = startIdx + DOKUMEN_PAGE_SIZE;
 
     // Show / hide rows
@@ -2025,8 +2038,6 @@ function renderDokumenPagination() {
         row.style.display = (i >= startIdx && i < endIdx) ? '' : 'none';
     });
 
-    // No need for controls if everything fits on one page
-    if (!container) return;
     if (totalPages <= 1) {
         container.innerHTML = '';
         return;
@@ -2039,24 +2050,24 @@ function renderDokumenPagination() {
         <div class="pagination">
             <div class="page-info">Menampilkan ${startItem}–${endItem} dari ${total} dokumen</div>
             <div class="page-controls">
-                <button class="btn btn-outline btn-page" ${window._dokumenPage === 1 ? 'disabled' : ''}
-                    onclick="window.goDokumenPage(${window._dokumenPage - 1})">
+                <button class="btn btn-outline btn-page" ${page === 1 ? 'disabled' : ''}
+                    onclick="window.goDokumenPage(${page - 1}, '${targetTbodyId}')">
                     <i class="ph ph-caret-left"></i>
                 </button>`;
 
     const maxButtons = 5;
-    let startPage = Math.max(1, window._dokumenPage - Math.floor(maxButtons / 2));
+    let startPage = Math.max(1, page - Math.floor(maxButtons / 2));
     let endPage = Math.min(totalPages, startPage + maxButtons - 1);
     if (endPage - startPage < maxButtons - 1) startPage = Math.max(1, endPage - maxButtons + 1);
 
     for (let i = startPage; i <= endPage; i++) {
-        html += `<button class="btn btn-outline btn-page ${i === window._dokumenPage ? 'active' : ''}"
-            onclick="window.goDokumenPage(${i})">${i}</button>`;
+        html += `<button class="btn btn-outline btn-page ${i === page ? 'active' : ''}"
+            onclick="window.goDokumenPage(${i}, '${targetTbodyId}')">${i}</button>`;
     }
 
     html += `
-                <button class="btn btn-outline btn-page" ${window._dokumenPage === totalPages ? 'disabled' : ''}
-                    onclick="window.goDokumenPage(${window._dokumenPage + 1})">
+                <button class="btn btn-outline btn-page" ${page === totalPages ? 'disabled' : ''}
+                    onclick="window.goDokumenPage(${page + 1}, '${targetTbodyId}')">
                     <i class="ph ph-caret-right"></i>
                 </button>
             </div>
@@ -2064,22 +2075,20 @@ function renderDokumenPagination() {
 
     container.innerHTML = html;
 }
+window.renderDokumenPagination = renderDokumenPagination;
 
 /** Jump to a specific page of the dokumen table */
-window.goDokumenPage = function (page) {
-    window._dokumenPage = page;
-    renderDokumenPagination();
+window.goDokumenPage = function (page, targetTbodyId = 'tbodyDokumenMasuk') {
+    if (targetTbodyId === 'tbodyDokumenMasuk') window._dokumenPage = page;
+    else window._editDokumenPage = page;
+    
+    renderDokumenPagination(targetTbodyId);
     // Re-measure marquee for rows that just became visible
-    refreshAllVisibleDokLabels();
+    refreshAllVisibleDokLabels(targetTbodyId);
 };
 
-/**
- * Re-runs refreshDokLabel for every currently-visible row in the dokumen table.
- * Needed because rows hidden via display:none have 0 dimensions, so we must
- * re-measure once they become visible through pagination.
- */
-function refreshAllVisibleDokLabels() {
-    const tbody = document.getElementById('tbodyDokumenMasuk');
+function refreshAllVisibleDokLabels(targetTbodyId = 'tbodyDokumenMasuk') {
+    const tbody = document.getElementById(targetTbodyId);
     if (!tbody) return;
     Array.from(tbody.querySelectorAll('tr')).forEach(row => {
         if (row.style.display === 'none') return; // skip hidden rows
@@ -2178,6 +2187,22 @@ window.validateStep1Button = function () {
     }
 };
 
+function refreshDokLabel(select) {
+    const wrapper = select.closest('.dok-select-wrapper');
+    if (!wrapper) return;
+    const display = wrapper.querySelector('.dok-select-display');
+    const textZone = display.querySelector('.dok-select-text-zone');
+    const selectedOptions = Array.from(select.selectedOptions);
+    const selectedText = selectedOptions.length > 0 ? selectedOptions[0].text : "Pilih Dokumen...";
+
+    // Clear previous
+    textZone.innerHTML = '';
+    const span = document.createElement('span');
+    span.className = 'dok-select-text';
+    span.textContent = selectedText;
+    textZone.appendChild(span);
+}
+
 window.addDokumenRow = async function (docId = null, isAuto = false, targetTbodyId = 'tbodyDokumenMasuk') {
     const tbody = document.getElementById(targetTbodyId);
     const rowCount = tbody.children.length;
@@ -2245,6 +2270,19 @@ window.addDokumenRow = async function (docId = null, isAuto = false, targetTbody
         </td>
     `;
     tbody.appendChild(tr);
+
+    // Initial value & Side effects
+    if (docId) {
+        const select = document.getElementById(uniqueId);
+        select.value = docId;
+        refreshDokLabel(select); // Init marquee
+        await handleDokumenSelect(select); // Fetch units
+    }
+
+    // Initialize Searchable Select for Tersangka in this row
+    if (typeof initSearchableSelect === 'function') {
+        initSearchableSelect(tersangkaId, 'Pilih Unit/Tersangka...');
+    }
 
     // Only apply pagination & re-indexing if we're on the main Analisis page
     if (targetTbodyId === 'tbodyDokumenMasuk') {
@@ -2667,12 +2705,12 @@ function goToStep1() {
                 dokumen_id: row.querySelector('[name="dokumen_id[]"]').value,
                 status_kelengkapan: row.querySelector('[name="status_kelengkapan[]"]').value,
                 pengisi_tersangka: tersangkaValue,
-                cek_idt: row.querySelector('[name="cek_idt[]"]')?.checked ? 1 : 0,
+                cek_identitas: row.querySelector('[name="cek_idt[]"]')?.checked ? 1 : 0,
                 cek_waktu: row.querySelector('[name="cek_waktu[]"]')?.checked ? 1 : 0,
                 cek_nama: row.querySelector('[name="cek_nama[]"]')?.checked ? 1 : 0,
-                cek_tdok: row.querySelector('[name="cek_tdok[]"]')?.checked ? 1 : 0,
-                cek_tper: row.querySelector('[name="cek_tper[]"]')?.checked ? 1 : 0,
-                cek_tpas: row.querySelector('[name="cek_tpas[]"]')?.checked ? 1 : 0,
+                cek_ttd_dokter: row.querySelector('[name="cek_tdok[]"]')?.checked ? 1 : 0,
+                cek_ttd_perawat: row.querySelector('[name="cek_tper[]"]')?.checked ? 1 : 0,
+                cek_ttd_pasien: row.querySelector('[name="cek_tpas[]"]')?.checked ? 1 : 0,
                 cek_terbaca: row.querySelector('[name="cek_terbaca[]"]')?.checked ? 1 : 0,
                 cek_singkatan: row.querySelector('[name="cek_singkatan[]"]')?.checked ? 1 : 0,
                 cek_koreksi: row.querySelector('[name="cek_koreksi[]"]')?.checked ? 1 : 0,

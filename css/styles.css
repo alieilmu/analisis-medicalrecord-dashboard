@@ -471,14 +471,18 @@ button {
 }
 
 .btn-primary.is-pending {
-    background-color: #CBD5E1; /* Slate 300 - Grey */
-    color: #64748B; /* Slate 500 - Muted text */
+    background-color: #CBD5E1;
+    /* Slate 300 - Grey */
+    color: #64748B;
+    /* Slate 500 - Muted text */
     box-shadow: none;
-    cursor: pointer; /* Keep clickable for feedback */
+    cursor: pointer;
+    /* Keep clickable for feedback */
 }
 
 .btn-primary.is-pending:hover {
-    background-color: #94A3B8; /* Slate 400 - Darker grey on hover */
+    background-color: #94A3B8;
+    /* Slate 400 - Darker grey on hover */
     transform: none;
 }
 
@@ -638,8 +642,10 @@ button {
     border-collapse: collapse;
     min-width: 800px;
 }
-    white-space: nowrap;
-    font-size: 11px; /* smaller table copy */
+
+white-space: nowrap;
+font-size: 11px;
+/* smaller table copy */
 }
 
 .data-table th {
@@ -647,7 +653,7 @@ button {
     color: var(--text-dark);
     font-weight: 600;
     text-align: left;
-    padding: 0.6rem 0.75rem; 
+    padding: 0.6rem 0.75rem;
     border-bottom: 2px solid var(--border-color);
     font-size: 11px;
     letter-spacing: 0.02em;
@@ -1054,7 +1060,7 @@ button {
     }
 
     .search-bar {
-        width: 300px;
+        width: 200px;
     }
 }
 
@@ -1320,7 +1326,7 @@ th.sortable.desc::after {
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
     padding: 0.5rem 1rem;
-    width: 300px;
+    width: 200px;
     transition: all var(--transition-fast);
 }
 
@@ -1552,7 +1558,8 @@ th.sortable.desc::after {
 
 
 .searchable-select-option.selected::after {
-    content: "\e93a"; /* ph-check icon if using font, or use a pseudo-element */
+    content: "\e93a";
+    /* ph-check icon if using font, or use a pseudo-element */
     font-family: "Phosphor";
     font-size: 1rem;
 }
@@ -1636,7 +1643,7 @@ th.sortable.desc::after {
 /* Sticky Header and Scrollable Table for Analisis Dokumen */
 .table-scroll-analisis {
     max-height: 50vh;
-    min-height: 300px;
+    min-height: 200px;
     overflow-y: auto;
     position: relative;
     border: 1px solid var(--border-color);
@@ -1657,8 +1664,10 @@ th.sortable.desc::after {
     z-index: 20;
     background-color: #ffffff !important;
     box-shadow: inset 0 -1px 0 var(--border-color);
-    padding: 0.75rem 0.5rem; /* Standardized padding */
-    height: 48px; /* Fixed height for first row calculation */
+    padding: 0.75rem 0.5rem;
+    /* Standardized padding */
+    height: 48px;
+    /* Fixed height for first row calculation */
     vertical-align: middle;
 }
 
@@ -1677,7 +1686,8 @@ th.sortable.desc::after {
 
 /* Offset for second header row */
 .table-scroll-analisis thead tr:nth-child(2) th {
-    top: 48px; /* Matches the fixed height of the first row */
+    top: 48px;
+    /* Matches the fixed height of the first row */
     z-index: 19;
     background-color: #f8fafc !important;
 }
@@ -1691,10 +1701,12 @@ th.sortable.desc::after {
  * Print Utility Section
  */
 @media print {
+
     /* Hide everything by default */
-    body > *:not(#print-section) {
+    body>*:not(#print-section) {
         display: none !important;
     }
+
     /* Show only the print section */
     #print-section {
         display: block !important;
@@ -1708,13 +1720,15 @@ th.sortable.desc::after {
         color: #000;
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
-    
+
     /* Ensure tables inside print section have clear borders */
     #print-section table {
         width: 100%;
         border-collapse: collapse;
     }
-    #print-section th, #print-section td {
+
+    #print-section th,
+    #print-section td {
         border: 1px solid #000 !important;
         padding: 8px;
     }
@@ -1758,6 +1772,7 @@ th.sortable.desc::after {
     position: relative;
     width: 100%;
 }
+
 .searchable-select-display {
     display: flex;
     align-items: center;
@@ -1770,11 +1785,13 @@ th.sortable.desc::after {
     font-size: 0.875rem;
     color: var(--text-dark);
 }
+
 .searchable-select-display.has-tags {
     flex-wrap: wrap;
     gap: 0.25rem;
     padding: 0.25rem 0.5rem;
 }
+
 .searchable-select-dropdown {
     position: absolute;
     top: 100%;
@@ -1789,13 +1806,16 @@ th.sortable.desc::after {
     margin-top: 0.25rem;
     overflow: hidden;
 }
+
 .searchable-select-container.active .searchable-select-dropdown {
     display: block;
 }
+
 .searchable-select-search-wrapper {
     padding: 0.5rem;
     border-bottom: 1px solid var(--border-color);
 }
+
 .searchable-select-search-wrapper input {
     width: 100%;
     padding: 0.4rem 0.6rem;
@@ -1803,18 +1823,22 @@ th.sortable.desc::after {
     border-radius: var(--radius-sm);
     font-size: 0.875rem;
 }
+
 .searchable-select-options {
     max-height: 200px;
     overflow-y: auto;
 }
+
 .searchable-select-option {
     padding: 0.5rem 0.75rem;
     cursor: pointer;
     font-size: 0.875rem;
 }
+
 .searchable-select-option:hover {
     background: var(--bg-surface-hover);
 }
+
 .searchable-select-option.selected {
     background: var(--primary-light);
     color: var(--primary);
@@ -1825,6 +1849,7 @@ th.sortable.desc::after {
     position: relative;
     width: 100%;
 }
+
 .dok-select-display {
     display: flex;
     align-items: center;
@@ -1838,36 +1863,57 @@ th.sortable.desc::after {
     gap: 4px;
     min-height: 28px;
 }
+
 .dok-select-display.has-value {
     color: var(--text-dark);
 }
+
 .dok-select-text-zone {
     flex: 1;
     overflow: hidden;
     min-width: 0;
     position: relative;
 }
+
 .dok-select-text {
     display: inline-block;
     white-space: nowrap;
 }
+
 .dok-select-display.is-marquee .dok-select-text {
     animation: dok-marquee var(--marquee-dur, 8s) ease-in-out infinite;
 }
+
 @keyframes dok-marquee {
-    0%, 10% { transform: translateX(0); }
-    40%, 60% { transform: translateX(var(--marquee-dist, -80px)); }
-    90%, 100% { transform: translateX(0); }
+
+    0%,
+    10% {
+        transform: translateX(0);
+    }
+
+    40%,
+    60% {
+        transform: translateX(var(--marquee-dist, -80px));
+    }
+
+    90%,
+    100% {
+        transform: translateX(0);
+    }
 }
+
 .dok-select-caret {
     flex-shrink: 0;
     font-size: 0.75rem;
     color: var(--text-muted);
 }
+
 .select-dokumen-native {
     position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
     opacity: 0;
     cursor: pointer;
     z-index: 1;

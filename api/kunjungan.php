@@ -187,7 +187,7 @@ try {
             if (is_array($detail) && count($detail) > 0) {
                 $stmtDetail = $db->prepare("
                     INSERT INTO kelengkapan_dokumen 
-                    (kunjungan_id, dokumen_id, status_kelengkapan, pengisi_tersangka, cek_waktu, cek_nama, cek_terbaca, cek_singkatan, cek_koreksi, cek_bagian_kosong, cek_identitas, cek_ttd_dokter, cek_ttd_perawat, cek_ttd_pasien) 
+                    (kunjungan_id, dokumen_id, status_kelengkapan, pengisi_tersangka, cek_idt, cek_waktu, cek_nama, cek_tdok, cek_tper, cek_tpas, cek_terbaca, cek_singkatan, cek_koreksi, cek_bagian_kosong) 
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ");
                 
@@ -197,16 +197,16 @@ try {
                         $row['dokumen_id'],
                         $row['status_kelengkapan'],
                         $row['pengisi_tersangka'] ?? '',
+                        $row['cek_idt'] ?? 1,
                         $row['cek_waktu'] ?? 1,
                         $row['cek_nama'] ?? 1,
+                        $row['cek_tdok'] ?? 1,
+                        $row['cek_tper'] ?? 1,
+                        $row['cek_tpas'] ?? 1,
                         $row['cek_terbaca'] ?? 1,
                         $row['cek_singkatan'] ?? 1,
                         $row['cek_koreksi'] ?? 1,
-                        $row['cek_bagian_kosong'] ?? 1,
-                        $row['cek_identitas'] ?? 1,
-                        $row['cek_ttd_dokter'] ?? 1,
-                        $row['cek_ttd_perawat'] ?? 1,
-                        $row['cek_ttd_pasien'] ?? 1
+                        $row['cek_bagian_kosong'] ?? 1
                     ]);
                 }
             }
@@ -264,7 +264,7 @@ try {
                     $stmtDelete->execute([$data['id']]);
 
                     $stmtInsert = $db->prepare("INSERT INTO kelengkapan_dokumen 
-                        (kunjungan_id, dokumen_id, status_kelengkapan, pengisi_tersangka, cek_waktu, cek_nama, cek_terbaca, cek_singkatan, cek_koreksi, cek_bagian_kosong, cek_identitas, cek_ttd_dokter, cek_ttd_perawat, cek_ttd_pasien) 
+                        (kunjungan_id, dokumen_id, status_kelengkapan, pengisi_tersangka, cek_idt, cek_waktu, cek_nama, cek_tdok, cek_tper, cek_tpas, cek_terbaca, cek_singkatan, cek_koreksi, cek_bagian_kosong) 
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                     
                     foreach ($details as $row) {
@@ -273,16 +273,16 @@ try {
                             $row['dokumen_id'],
                             $row['status_kelengkapan'],
                             $row['pengisi_tersangka'],
-                            $row['cek_waktu'],
-                            $row['cek_nama'],
-                            $row['cek_terbaca'],
-                            $row['cek_singkatan'],
-                            $row['cek_koreksi'],
-                            $row['cek_bagian_kosong'],
-                            $row['cek_identitas'] ?? 1,
-                            $row['cek_ttd_dokter'] ?? 1,
-                            $row['cek_ttd_perawat'] ?? 1,
-                            $row['cek_ttd_pasien'] ?? 1
+                            $row['cek_idt'] ?? 1,
+                            $row['cek_waktu'] ?? 1,
+                            $row['cek_nama'] ?? 1,
+                            $row['cek_tdok'] ?? 1,
+                            $row['cek_tper'] ?? 1,
+                            $row['cek_tpas'] ?? 1,
+                            $row['cek_terbaca'] ?? 1,
+                            $row['cek_singkatan'] ?? 1,
+                            $row['cek_koreksi'] ?? 1,
+                            $row['cek_bagian_kosong'] ?? 1
                         ]);
                     }
 

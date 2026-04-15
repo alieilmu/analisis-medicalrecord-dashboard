@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initDashboard();
 });
 
-window.fetchData = async function(endpoint, useCache = false) {
+window.fetchData = async function (endpoint, useCache = false) {
     // 1. If caching is requested, check if we have data and it's less than 5 minutes old
     const cacheKey = endpoint.split('?')[0].replace('.php', '');
     const now = Date.now();
@@ -30,12 +30,12 @@ window.fetchData = async function(endpoint, useCache = false) {
             try {
                 const errorData = await response.json();
                 errorMsg = errorData.detail || errorData.error || errorMsg;
-            } catch (e) {}
+            } catch (e) { }
             throw new Error(errorMsg);
         }
-        
+
         const data = await response.json();
-        
+
         // 2. Update cache if this is a master data endpoint
         if (window.dataCache.hasOwnProperty(cacheKey)) {
             window.dataCache[cacheKey] = data;
@@ -49,7 +49,7 @@ window.fetchData = async function(endpoint, useCache = false) {
     }
 }
 
-window.initDashboard = function() {
+window.initDashboard = function () {
     // 1. Set default dates (Current month)
     const now = new Date();
     const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
@@ -98,7 +98,7 @@ async function prefetchMasterData() {
     });
 }
 
-window.updateDashboardData = async function() {
+window.updateDashboardData = async function () {
     const startInput = document.getElementById('filterStartDate');
     const endInput = document.getElementById('filterEndDate');
 
@@ -109,7 +109,7 @@ window.updateDashboardData = async function() {
         const page = window.currentKunjunganPage || 1;
         const limit = 10;
         const url = `kunjungan.php?startDate=${startInput.value}&endDate=${endInput.value}&page=${page}&limit=${limit}`;
-        
+
         const response = await fetchData(url);
         const results = response.data || [];
         const pagination = response.pagination || { total: 0, page: 1, totalPages: 1 };
@@ -146,7 +146,7 @@ window.updateDashboardData = async function() {
 
         // Render table
         renderRealTable(results);
-        
+
         // Render server-side pagination UI if table container exists
         renderKunjunganPagination(pagination);
     } catch (err) {
@@ -592,7 +592,7 @@ window.editKunjungan = async function (id) {
                 </div>
                 <div class="form-group mb-3">
                     <label class="form-label">Status Kasus Prioritas</label>
-                    <div class="checkbox-group row-group">
+                    <div class="checkbox-group row-group" id="edit_statusKasusGroup">
                         ${['KLL', 'Hemodialisa', 'Transfusi', 'Operatif', 'Intensif', 'Persalinan', 'Meninggal', 'Rujuk'].map(generatePill).join('')}
                     </div>
                 </div>
@@ -617,30 +617,39 @@ window.editKunjungan = async function (id) {
                         <i class="ph ph-plus"></i> Tambah Dokumen
                     </button>
                 </div>
-                <div class="table-container table-scroll-analisis" style="max-height: 400px; border: 1px solid var(--border-color); border-radius: 8px;">
-                    <table class="data-table">
+                <div class="table-container table-scroll-analisis" style="max-height: 480px; border: 1px solid var(--border-color); border-radius: 8px;">
+                    <style>
+                        .edit-dokumen-table .col-dokumen-name { width:200px !important; min-width:200px !important; }
+                        .edit-dokumen-table .col-checklist { width:30px !important; text-align:center; }
+                    </style>
+                    <table class="data-table edit-dokumen-table">
                         <thead style="position:sticky; top:0; z-index:10; background:white;">
                             <tr>
-                                <th style="width:40px;">No</th>
-                                <th>Jenis Dokumen</th>
-                                <th title="Identitas Pasien">IDT</th>
-                                <th title="Waktu">WKT</th>
-                                <th title="Nama Lengkap">NM</th>
-                                <th title="Tandatangan Dokter">TDOK</th>
-                                <th title="Tandatangan Perawat">TPER</th>
-                                <th title="Tandatangan Pasien">TPAS</th>
-                                <th title="Terbaca">BACA</th>
-                                <th title="Singkatan">SGKT</th>
-                                <th title="Koreksi">KOR</th>
-                                <th title="Bagian Kosong">KOS</th>
-                                <th>Status</th>
-                                <th style="width:200px;">Tersangka</th>
-                                <th style="width:50px; text-align:center;">Aksi</th>
+                                <th rowspan="2" style="width: 36px;">No</th>
+                                <th rowspan="2">Jenis Dokumen</th>
+                                <th class="header-identitas col-checklist compact-cell" rowspan="2" title="IDENTITAS PASIEN">IDT</th>
+                                <th colspan="5" class="header-autentikasi">AUTENTIKASI</th>
+                                <th colspan="4" class="header-penulisan">PENULISAN</th>
+                                <th rowspan="2" style="width: 110px;">Status</th>
+                                <th rowspan="2" style="width: 200px;">Tersangka / Unit</th>
+                                <th rowspan="2" style="width: 50px; text-align: center;">Aksi</th>
+                            </tr>
+                            <tr>
+                                <th title="WAKTU" class="col-checklist compact-cell">WKT</th>
+                                <th title="NAMA" class="col-checklist compact-cell">NM</th>
+                                <th title="TTD DOKTER" class="col-checklist compact-cell">T.DOK</th>
+                                <th title="TTD PERAWAT" class="col-checklist compact-cell">T.PER</th>
+                                <th title="TTD PASIEN" class="col-checklist compact-cell">T.PAS</th>
+                                <th title="TERBACA" class="col-checklist compact-cell">BACA</th>
+                                <th title="SINGKATAN" class="col-checklist compact-cell">SGKT</th>
+                                <th title="KOREKSI" class="col-checklist compact-cell">KOR</th>
+                                <th title="BAGIAN KOSONG" class="col-checklist compact-cell">KOS</th>
                             </tr>
                         </thead>
                         <tbody id="tbodyEditKunjungan"></tbody>
                     </table>
                 </div>
+                <div id="paginasiEditDokumen" style="margin-top: 1rem;"></div>
             </div>
         `;
 
@@ -657,36 +666,52 @@ window.editKunjungan = async function (id) {
             await window.addDokumenRow(detail.dokumen_id, false, 'tbodyEditKunjungan');
             const newRow = tbody.lastElementChild;
 
-            // Set checkboxes
-            // Set authentication & completeness checkboxes
-            newRow.querySelector('[name="cek_idt[]"]').checked = detail.cek_idt == 1;
-            newRow.querySelector('[name="cek_waktu[]"]').checked = detail.cek_waktu == 1;
-            newRow.querySelector('[name="cek_nama[]"]').checked = detail.cek_nama == 1;
-            newRow.querySelector('[name="cek_tdok[]"]').checked = detail.cek_tdok == 1;
-            newRow.querySelector('[name="cek_tper[]"]').checked = detail.cek_tper == 1;
-            newRow.querySelector('[name="cek_tpas[]"]').checked = detail.cek_tpas == 1;
-            newRow.querySelector('[name="cek_terbaca[]"]').checked = detail.cek_terbaca == 1;
-            newRow.querySelector('[name="cek_singkatan[]"]').checked = detail.cek_singkatan == 1;
-            newRow.querySelector('[name="cek_koreksi[]"]').checked = detail.cek_koreksi == 1;
-            newRow.querySelector('[name="cek_bagian_kosong[]"]').checked = detail.cek_bagian_kosong == 1;
+            if (newRow) {
+                // Set all 10 checkboxes
+                newRow.querySelector('[name="cek_idt[]"]').checked = detail.cek_idt == 1;
+                newRow.querySelector('[name="cek_waktu[]"]').checked = detail.cek_waktu == 1;
+                newRow.querySelector('[name="cek_nama[]"]').checked = detail.cek_nama == 1;
+                newRow.querySelector('[name="cek_tdok[]"]').checked = detail.cek_tdok == 1;
+                newRow.querySelector('[name="cek_tper[]"]').checked = detail.cek_tper == 1;
+                newRow.querySelector('[name="cek_tpas[]"]').checked = detail.cek_tpas == 1;
+                newRow.querySelector('[name="cek_terbaca[]"]').checked = detail.cek_terbaca == 1;
+                newRow.querySelector('[name="cek_singkatan[]"]').checked = detail.cek_singkatan == 1;
+                newRow.querySelector('[name="cek_koreksi[]"]').checked = detail.cek_koreksi == 1;
+                newRow.querySelector('[name="cek_bagian_kosong[]"]').checked = detail.cek_bagian_kosong == 1;
 
-            // Set status
-            newRow.querySelector('[name="status_kelengkapan[]"]').value = detail.status_kelengkapan;
-            handleStatusChange(newRow.querySelector('[name="status_kelengkapan[]"]')); // Apply disabled state if "Tidak Ada"
+                // Set status
+                const statusSel = newRow.querySelector('[name="status_kelengkapan[]"]');
+                if (statusSel) statusSel.value = detail.status_kelengkapan;
 
-            // Set Tersangka (Wait for handleDokumenSelect to finish)
-            const tersangkaSelect = newRow.querySelector('[name="pengisi_tersangka[]"]');
-            if (tersangkaSelect && detail.pengisi_tersangka) {
-                const values = detail.pengisi_tersangka.split(',').map(v => v.trim());
-                // Re-populate options in case handleDokumenSelect is still finishing 
-                // However, we already await addDokumenRow which should eventually finish
-                // Let's manually ensure selection to be safe
-                Array.from(tersangkaSelect.options).forEach(opt => {
-                    if (values.includes(opt.value)) opt.selected = true;
-                });
-                // Trigger the searchable select internal sync
-                tersangkaSelect.dispatchEvent(new Event('change'));
+                // Set Tersangka (Wait for handleDokumenSelect to finish)
+                const tersangkaSel = newRow.querySelector('[name="pengisi_tersangka[]"]');
+                if (tersangkaSel && detail.pengisi_tersangka) {
+                    const values = detail.pengisi_tersangka.split(',').map(v => v.trim());
+                    Array.from(tersangkaSel.options).forEach(opt => {
+                        if (values.includes(opt.value)) opt.selected = true;
+                    });
+                    // Trigger the searchable select internal sync
+                    tersangkaSel.dispatchEvent(new Event('change'));
+                }
             }
+        }
+
+        // Handle priority case auto-populate in Edit Modal
+        const editStatusGroup = document.getElementById('edit_statusKasusGroup');
+        if (editStatusGroup) {
+            editStatusGroup.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                cb.addEventListener('change', () => window.autoPopulateDocuments(editStatusGroup, 'tbodyEditKunjungan'));
+            });
+        }
+
+        // Sync DPJP changes to tersangka in Edit Modal
+        const editDpjp = document.getElementById('edit_dpjpName');
+        if (editDpjp) {
+            editDpjp.addEventListener('change', () => window.syncAllDokterToTersangka('edit_dpjpName', 'edit_dokterTerlibat', 'tbodyEditKunjungan'));
+        }
+        const editTerlibat = document.getElementById('edit_dokterTerlibat');
+        if (editTerlibat) {
+            editTerlibat.addEventListener('change', () => window.syncAllDokterToTersangka('edit_dpjpName', 'edit_dokterTerlibat', 'tbodyEditKunjungan'));
         }
 
         // Add Row Button Listener
@@ -925,7 +950,7 @@ function renderPrContent(item) {
                 if (det.cek_singkatan == 0) items.push('Singkatan');
                 if (det.cek_koreksi == 0) items.push('Cara Koreksi');
                 if (det.cek_bagian_kosong == 0) items.push('Bagian Kosong');
-                
+
                 // Detailed authentication checks
                 if (det.cek_idt == 0) items.push('ID Tenaga Medis');
                 if (det.cek_tdok == 0) items.push('Tandatangan Dokter');
@@ -1076,7 +1101,7 @@ function smartSplitTersangka(str) {
     parts.forEach(p => {
         // A suffix is something that matches the patterns AND DOES NOT look like a new name (e.g. doesn't start with dr.)
         const isSuffix = suffixPatterns.some(regex => regex.test(p)) && !p.toLowerCase().startsWith('dr.');
-        
+
         // If it's a suffix and we have a previous name, merge it
         if (isSuffix && merged.length > 0) {
             merged[merged.length - 1] += ', ' + p;
