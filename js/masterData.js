@@ -406,7 +406,7 @@ function initSearchableSelect(selectId, placeholder = 'Pilih...') {
                     display.querySelector('span').textContent = opt.text;
                     container.classList.remove('active');
                 }
-                originalSelect.dispatchEvent(new Event('change'));
+                originalSelect.dispatchEvent(new Event('change', { bubbles: true }));
                 updateOptions(); // Refresh selected state
             };
 
@@ -440,7 +440,7 @@ function initSearchableSelect(selectId, placeholder = 'Pilih...') {
                 tag.querySelector('.searchable-select-tag-remove').onclick = (e) => {
                     e.stopPropagation();
                     opt.selected = false;
-                    originalSelect.dispatchEvent(new Event('change'));
+                    originalSelect.dispatchEvent(new Event('change', { bubbles: true }));
                     syncTags();
                     updateOptions();
                 };
@@ -2030,6 +2030,8 @@ function setupPasienAutofill() {
                             nameInput.value = p.name;
                             searchInput.value = '';
                             resultsUl.style.display = 'none';
+                            // Trigger button validation explicitly since pasienId is readonly
+                            window.validateStep1Button?.();
                         };
                         resultsUl.appendChild(li);
                     });
@@ -2042,10 +2044,44 @@ function setupPasienAutofill() {
         }, 300);
     });
 
+    // Validation monitoring for Wizard Step 1
+    const formStep1 = document.getElementById('formKunjunganData');
+    if (formStep1) {
+        formStep1.addEventListener('input',  () => window.validateStep1Button?.());
+        formStep1.addEventListener('change', () => window.validateStep1Button?.());
+        // Run once on init (date fields are pre-filled, but pasienId is still empty)
+        setTimeout(() => window.validateStep1Button?.(), 600);
+    }
+
     document.addEventListener('click', (e) => {
         if (e.target !== searchInput && e.target !== resultsUl) resultsUl.style.display = 'none';
     });
 }
+
+/**
+ * Standalone validator for Step 1 "Selanjutnya" button.
+ * Called explicitly after any programmatic field update (e.g. autocomplete, searchable select).
+ */
+window.validateStep1Button = function () {
+    const btnNext = document.getElementById('btnLanjutDokumen');
+    if (!btnNext) return;
+
+    // Check every [required] field in the Step 1 form
+    const formStep1 = document.getElementById('formKunjunganData');
+    if (!formStep1) return;
+
+    const requiredInputs = formStep1.querySelectorAll('[required]');
+    let isValid = true;
+    requiredInputs.forEach(input => {
+        if (!input.value || input.value.trim() === '') isValid = false;
+    });
+
+    if (isValid) {
+        btnNext.classList.remove('is-pending');
+    } else {
+        btnNext.classList.add('is-pending');
+    }
+};
 
 async function addDokumenRow(docId = null, isAuto = false, targetTbodyId = 'tbodyDokumenMasuk') {
     const tbody = document.getElementById(targetTbodyId);
@@ -2074,8 +2110,12 @@ async function addDokumenRow(docId = null, isAuto = false, targetTbodyId = 'tbod
                 ${dokumenOptionsMemory || '<option value="" disabled>Gagal memuat list, refresh halaman.</option>'}
             </select>
         </td>
+        <td class="col-checklist"><input type="checkbox" name="cek_idt[]" value="1" checked onchange="updateRowStatus(this)"></td>
         <td class="col-checklist"><input type="checkbox" name="cek_waktu[]" value="1" checked onchange="updateRowStatus(this)"></td>
         <td class="col-checklist"><input type="checkbox" name="cek_nama[]" value="1" checked onchange="updateRowStatus(this)"></td>
+        <td class="col-checklist"><input type="checkbox" name="cek_tdok[]" value="1" checked onchange="updateRowStatus(this)"></td>
+        <td class="col-checklist"><input type="checkbox" name="cek_tper[]" value="1" checked onchange="updateRowStatus(this)"></td>
+        <td class="col-checklist"><input type="checkbox" name="cek_tpas[]" value="1" checked onchange="updateRowStatus(this)"></td>
         <td class="col-checklist"><input type="checkbox" name="cek_terbaca[]" value="1" checked onchange="updateRowStatus(this)"></td>
         <td class="col-checklist"><input type="checkbox" name="cek_singkatan[]" value="1" checked onchange="updateRowStatus(this)"></td>
         <td class="col-checklist"><input type="checkbox" name="cek_koreksi[]" value="1" checked onchange="updateRowStatus(this)"></td>
@@ -2311,24 +2351,78 @@ function goToStep1() {
 
 function handleKunjunganHeaderSubmit(event) {
     if (event) event.preventDefault();
-    
+
+    // --- Validation: highlight empty required fields ---
+    const formStep1 = document.getElementById('formKunjunganData');
+    const requiredFields = formStep1.querySelectorAll('[required]');
+    let isValid = true;
+
+    requiredFields.forEach(field => {
+        // Remove previous error state first
+        field.classList.remove('is-invalid');
+        const existingMsg = field.parentNode.querySelector('.field-error-msg');
+        if (existingMsg) existingMsg.classList.remove('visible');
+
+        const val = field.value?.trim();
+        if (!val) {
+            isValid = false;
+            field.classList.add('is-invalid');
+
+            // Show or create error message
+            let errMsg = field.parentNode.querySelector('.field-error-msg');
+            if (!errMsg) {
+                errMsg = document.createElement('span');
+                errMsg.className = 'field-error-msg';
+                errMsg.textContent = 'Kolom ini wajib diisi';
+                field.parentNode.appendChild(errMsg);
+            }
+            errMsg.classList.add('visible');
+
+            // Auto-remove error state when user starts filling
+            field.addEventListener('input', function onInput() {
+                if (field.value?.trim()) {
+                    field.classList.remove('is-invalid');
+                    errMsg.classList.remove('visible');
+                    field.removeEventListener('input', onInput);
+                    field.removeEventListener('change', onInput);
+                }
+            });
+            field.addEventListener('change', function onChange() {
+                if (field.value?.trim()) {
+                    field.classList.remove('is-invalid');
+                    errMsg.classList.remove('visible');
+                    field.removeEventListener('input', onChange);
+                    field.removeEventListener('change', onChange);
+                }
+            });
+        }
+    });
+
+    if (!isValid) {
+        // Scroll to first invalid field
+        const firstInvalid = formStep1.querySelector('.is-invalid');
+        if (firstInvalid) {
+            firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+    }
+
     const pasId = document.getElementById('pasienId').value;
     const dpjp = document.getElementById('dpjpName').value;
     const ruangan = document.getElementById('ruanganId').value;
 
-    if (!pasId || !dpjp || !ruangan) {
-        showToast('Mohon lengkapi data pasien, DPJP, dan Ruangan', 'error');
-        return;
-    }
-    
+    if (!pasId || !dpjp || !ruangan) return;
+
     // Update summary labels in Step 2
     const pasName = document.getElementById('pasienName').value;
-    document.getElementById('lblKunjunganPasien').textContent = pasName;
-    document.getElementById('lblKunjunganRm').textContent = pasId;
-    
+    const lblPasien = document.getElementById('lblKunjunganPasien');
+    const lblRm = document.getElementById('lblKunjunganRm');
+    if (lblPasien) lblPasien.textContent = pasName;
+    if (lblRm) lblRm.textContent = pasId;
+
     // Show active visit alert
-    const alert = document.getElementById('kunjunganActiveAlert');
-    if (alert) alert.style.setProperty('display', 'flex', 'important');
+    const kunjAlert = document.getElementById('kunjunganActiveAlert');
+    if (kunjAlert) kunjAlert.style.setProperty('display', 'flex', 'important');
 
     // Sync doctor names to tersangka selects
     syncAllDokterToTersangka();
@@ -2337,6 +2431,7 @@ function handleKunjunganHeaderSubmit(event) {
     const track = document.getElementById('wizardTrack');
     if (track) track.style.transform = 'translateX(-50%)';
 }
+
 
 function submitDokumenOnly() {
     // This is called from the final 'Simpan Transaksi' button in Step 2
@@ -2399,12 +2494,16 @@ async function processKunjunganSubmission() {
             dokumen_id: row.querySelector('[name="dokumen_id[]"]').value,
             status_kelengkapan: row.querySelector('[name="status_kelengkapan[]"]').value,
             pengisi_tersangka: tersangkaValue,
-            cek_waktu: row.querySelector('[name="cek_waktu[]"]').checked ? 1 : 0,
-            cek_nama: row.querySelector('[name="cek_nama[]"]').checked ? 1 : 0,
-            cek_terbaca: row.querySelector('[name="cek_terbaca[]"]').checked ? 1 : 0,
-            cek_singkatan: row.querySelector('[name="cek_singkatan[]"]').checked ? 1 : 0,
-            cek_koreksi: row.querySelector('[name="cek_koreksi[]"]').checked ? 1 : 0,
-            cek_bagian_kosong: row.querySelector('[name="cek_bagian_kosong[]"]').checked ? 1 : 0
+            cek_idt: row.querySelector('[name="cek_idt[]"]')?.checked ? 1 : 0,
+            cek_waktu: row.querySelector('[name="cek_waktu[]"]')?.checked ? 1 : 0,
+            cek_nama: row.querySelector('[name="cek_nama[]"]')?.checked ? 1 : 0,
+            cek_tdok: row.querySelector('[name="cek_tdok[]"]')?.checked ? 1 : 0,
+            cek_tper: row.querySelector('[name="cek_tper[]"]')?.checked ? 1 : 0,
+            cek_tpas: row.querySelector('[name="cek_tpas[]"]')?.checked ? 1 : 0,
+            cek_terbaca: row.querySelector('[name="cek_terbaca[]"]')?.checked ? 1 : 0,
+            cek_singkatan: row.querySelector('[name="cek_singkatan[]"]')?.checked ? 1 : 0,
+            cek_koreksi: row.querySelector('[name="cek_koreksi[]"]')?.checked ? 1 : 0,
+            cek_bagian_kosong: row.querySelector('[name="cek_bagian_kosong[]"]')?.checked ? 1 : 0
         });
     });
 

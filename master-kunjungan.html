@@ -9,6 +9,7 @@
 </div>
 
 <style>
+/* --- Wizard Container --- */
 .kunjungan-wizard-container {
     overflow: hidden;
     position: relative;
@@ -27,6 +28,81 @@
     width: 100%;
     padding: 1.5rem;
     flex: 0 0 50%;
+}
+
+/* --- Analisis Dokumen Table Scroll --- */
+.table-scroll-analisis {
+    overflow-x: auto;
+    margin: 0;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+}
+.table-scroll-analisis .data-table {
+    min-width: 1100px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+.table-scroll-analisis .data-table th,
+.table-scroll-analisis .data-table td {
+    vertical-align: middle;
+}
+
+/* --- Two-row header group labels --- */
+.header-autentikasi,
+.header-penulisan {
+    text-align: center !important;
+    font-size: 0.6rem !important;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 0.3rem 0.25rem !important;
+    border-bottom: 1px solid var(--border-color) !important;
+}
+.header-autentikasi {
+    background-color: #e0f2ff !important;
+    color: #0070a8;
+}
+.header-penulisan {
+    background-color: #f0fdf4 !important;
+    color: #15803d;
+}
+.header-identitas {
+    text-align: center !important;
+    font-size: 0.65rem !important;
+    font-weight: 700;
+}
+
+/* Sub-header cells (row 2) matching groups */
+.col-checklist.compact-cell {
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    font-size: 0.6rem !important;
+    text-align: center !important;
+    padding: 0.3rem 0 !important;
+    white-space: nowrap;
+}
+
+/* --- Form Field Validation --- */
+.form-control.is-invalid {
+    border-color: var(--danger) !important;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+    animation: shake 0.35s ease;
+}
+.field-error-msg {
+    color: var(--danger);
+    font-size: 0.75rem;
+    margin-top: 0.3rem;
+    display: none;
+}
+.field-error-msg.visible {
+    display: block;
+}
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%       { transform: translateX(-6px); }
+    40%       { transform: translateX(6px); }
+    60%       { transform: translateX(-4px); }
+    80%       { transform: translateX(4px); }
 }
 </style>
 
@@ -124,7 +200,7 @@
 
                     <div class="form-actions mt-4 d-flex" style="justify-content: flex-end; gap: 1rem;">
                         <button type="button" class="btn btn-outline" onclick="resetFormKunjunganAndHide()">Batal</button>
-                        <button type="submit" class="btn btn-primary" id="btnLanjutDokumen"><i class="ph ph-arrow-right"></i> Selanjutnya</button>
+                        <button type="submit" class="btn btn-primary is-pending" id="btnLanjutDokumen"><i class="ph ph-arrow-right"></i> Selanjutnya</button>
                     </div>
                 </form>
             </div>
