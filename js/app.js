@@ -485,6 +485,7 @@ window.editKunjungan = async function (id) {
     const modal = document.getElementById('globalEditModal');
     const title = document.getElementById('editModalTitle');
     const formContent = document.getElementById('editFormContent');
+    window._editDokumenPage = 1; // Reset to page 1
     const typeInput = document.getElementById('editFormTipe');
     const oldIdInput = document.getElementById('editFormOldId');
 
@@ -617,33 +618,111 @@ window.editKunjungan = async function (id) {
                         <i class="ph ph-plus"></i> Tambah Dokumen
                     </button>
                 </div>
-                <div class="table-container table-scroll-analisis" style="max-height: 480px; border: 1px solid var(--border-color); border-radius: 8px;">
+                <div class="table-container" style="border: 1px solid var(--border-color); border-radius: 8px;">
                     <style>
-                        .edit-dokumen-table .col-dokumen-name { width:200px !important; min-width:200px !important; }
-                        .edit-dokumen-table .col-checklist { width:30px !important; text-align:center; }
+                        /* Expand Modal Size */
+                        #globalEditModal .modal-container {
+                            max-width: 1440px !important;
+                            width: 95% !important;
+                        }
+
+                        .edit-dokumen-table { 
+                            table-layout: fixed !important; 
+                            width: 100% !important;
+                            border-collapse: separate;
+                            border-spacing: 0;
+                            margin: 0 !important;
+                        }
+                        .edit-dokumen-table th, .edit-dokumen-table td { 
+                            overflow: hidden; 
+                            text-overflow: ellipsis; 
+                            white-space: nowrap; 
+                            padding: 0.5rem 0.25rem !important;
+                            font-size: 11px;
+                        }
+                        .edit-dokumen-table tr:hover td {
+                            background-color: #f8fafc;
+                        }
+                        .edit-dokumen-table .row-number { width: 30px !important; text-align: center; color: var(--text-muted); }
+                        .edit-dokumen-table .col-dokumen-name { width: 350px !important; }
+                        .edit-dokumen-table .col-checklist { width: 24px !important; text-align: center; padding: 0.5rem 0 !important; }
+                        .edit-dokumen-table .col-status { width: 150px !important; }
+                        .edit-dokumen-table .col-tersangka { width: 320px !important; }
+                        .edit-dokumen-table .col-aksi { width: 40px !important; text-align: center; }
+                        
+                        /* Group Header Styling with Transparency */
+                        .edit-dokumen-table thead tr th {
+                            background: rgba(248, 250, 252, 0.9);
+                            backdrop-filter: blur(4px);
+                            color: #64748b;
+                            border-bottom: 1px solid #e2e8f0;
+                            border-right: 1px solid #f1f5f9;
+                            text-transform: uppercase;
+                            letter-spacing: 0.025em;
+                            font-size: 10px;
+                        }
+                        .edit-dokumen-table .header-autentikasi { background-color: rgba(236, 243, 255, 0.8) !important; color: #1e40af !important; border-left: 1px solid #e2e8f0; }
+                        .edit-dokumen-table .header-penulisan { background-color: rgba(240, 253, 244, 0.8) !important; color: #15803d !important; border-left: 1px solid #e2e8f0; }
+                        .edit-dokumen-table .header-identitas { border-left: 1px solid #e2e8f0; }
+
+                        /* Marquee zone constraint */
+                        .edit-dokumen-table .dok-select-text-zone { 
+                            width: 100%; 
+                            max-width: 320px;
+                        }
+
+                        /* Tersangka Searchable Select Styling */
+                        .edit-dokumen-table .searchable-select-display {
+                            padding: 2px 6px !important;
+                            min-height: 28px !important;
+                            font-size: 10px !important;
+                        }
+                        .edit-dokumen-table .searchable-select-tag {
+                            padding: 1px 6px !important;
+                            font-size: 9px !important;
+                            border-radius: 4px !important;
+                            background: var(--primary) !important;
+                            color: white !important;
+                        }
+
+                        /* Checkbox size tuning */
+                        .edit-dokumen-table input[type="checkbox"] {
+                            width: 15px;
+                            height: 15px;
+                            margin: 0;
+                            cursor: pointer;
+                            accent-color: #0ea5e9;
+                        }
+                        
+                        /* Sticky rows fixes for transparency */
+                        .edit-dokumen-table thead {
+                            position: sticky;
+                            top: 0;
+                            z-index: 10;
+                        }
                     </style>
                     <table class="data-table edit-dokumen-table">
                         <thead style="position:sticky; top:0; z-index:10; background:white;">
                             <tr>
-                                <th rowspan="2" style="width: 36px;">No</th>
-                                <th rowspan="2">Jenis Dokumen</th>
+                                <th rowspan="2" class="row-number">No</th>
+                                <th rowspan="2" class="col-dokumen-name">Jenis Dokumen</th>
                                 <th class="header-identitas col-checklist compact-cell" rowspan="2" title="IDENTITAS PASIEN">IDT</th>
                                 <th colspan="5" class="header-autentikasi">AUTENTIKASI</th>
                                 <th colspan="4" class="header-penulisan">PENULISAN</th>
-                                <th rowspan="2" style="width: 110px;">Status</th>
-                                <th rowspan="2" style="width: 200px;">Tersangka / Unit</th>
-                                <th rowspan="2" style="width: 50px; text-align: center;">Aksi</th>
+                                <th rowspan="2" class="col-status">Status</th>
+                                <th rowspan="2" class="col-tersangka">Tersangka / Unit</th>
+                                <th rowspan="2" class="col-aksi">Aksi</th>
                             </tr>
                             <tr>
-                                <th title="WAKTU" class="col-checklist compact-cell">WKT</th>
-                                <th title="NAMA" class="col-checklist compact-cell">NM</th>
-                                <th title="TTD DOKTER" class="col-checklist compact-cell">T.DOK</th>
-                                <th title="TTD PERAWAT" class="col-checklist compact-cell">T.PER</th>
-                                <th title="TTD PASIEN" class="col-checklist compact-cell">T.PAS</th>
-                                <th title="TERBACA" class="col-checklist compact-cell">BACA</th>
-                                <th title="SINGKATAN" class="col-checklist compact-cell">SGKT</th>
-                                <th title="KOREKSI" class="col-checklist compact-cell">KOR</th>
-                                <th title="BAGIAN KOSONG" class="col-checklist compact-cell">KOS</th>
+                                <th title="WAKTU" class="header-autentikasi col-checklist compact-cell">WKT</th>
+                                <th title="NAMA" class="header-autentikasi col-checklist compact-cell">NM</th>
+                                <th title="TTD DOKTER" class="header-autentikasi col-checklist compact-cell">T.DOK</th>
+                                <th title="TTD PERAWAT" class="header-autentikasi col-checklist compact-cell">T.PER</th>
+                                <th title="TTD PASIEN" class="header-autentikasi col-checklist compact-cell">T.PAS</th>
+                                <th title="TERBACA" class="header-penulisan col-checklist compact-cell">BACA</th>
+                                <th title="SINGKATAN" class="header-penulisan col-checklist compact-cell">SGKT</th>
+                                <th title="KOREKSI" class="header-penulisan col-checklist compact-cell">KOR</th>
+                                <th title="BAGIAN KOSONG" class="header-penulisan col-checklist compact-cell">KOS</th>
                             </tr>
                         </thead>
                         <tbody id="tbodyEditKunjungan"></tbody>
@@ -694,6 +773,11 @@ window.editKunjungan = async function (id) {
                     tersangkaSel.dispatchEvent(new Event('change'));
                 }
             }
+        }
+
+        // Initialize pagination for the edit table
+        if (typeof window.renderDokumenPagination === 'function') {
+            window.renderDokumenPagination('tbodyEditKunjungan');
         }
 
         // Handle priority case auto-populate in Edit Modal

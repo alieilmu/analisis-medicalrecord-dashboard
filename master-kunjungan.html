@@ -9,191 +9,223 @@
 </div>
 
 <style>
-/* ========================================================
+    /* ========================================================
    Wizard Container
    ======================================================== */
-.kunjungan-wizard-container {
-    overflow: hidden;
-    position: relative;
-    width: 100%;
-    background: #fff;
-    border-radius: 8px;
-    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    margin-top: 1rem;
-}
-.kunjungan-wizard-track {
-    display: flex;
-    width: 200%;
-    transition: transform 0.4s ease-in-out;
-}
-.kunjungan-wizard-step {
-    width: 100%;
-    padding: 1.5rem;
-    flex: 0 0 50%;
-}
+    .kunjungan-wizard-container {
+        overflow: hidden;
+        position: relative;
+        width: 100%;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        margin-top: 1rem;
+    }
 
-/* ========================================================
+    .kunjungan-wizard-track {
+        display: flex;
+        width: 200%;
+        transition: transform 0.4s ease-in-out;
+    }
+
+    .kunjungan-wizard-step {
+        width: 100%;
+        padding: 1.5rem;
+        flex: 0 0 50%;
+    }
+
+    /* ========================================================
    Dokumen Checklist Table  — no horizontal scroll
    ======================================================== */
-.dokumen-table-wrapper {
-    margin: 0;
-    border-radius: 6px;
-    border: 1px solid var(--border-color, #E2E8F0);
-    overflow: hidden;
-}
+    .dokumen-table-wrapper {
+        margin: 0;
+        border-radius: 6px;
+        border: 1px solid var(--border-color, #E2E8F0);
+        overflow: hidden;
+    }
 
-/* Use auto layout so the browser sizes columns naturally */
-.dokumen-table-wrapper .data-table {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: auto;        /* ← KEY FIX: was 'fixed' */
-}
+    /* Use auto layout so the browser sizes columns naturally */
+    .dokumen-table-wrapper .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: auto;
+        /* ← KEY FIX: was 'fixed' */
+    }
 
-.dokumen-table-wrapper .data-table th,
-.dokumen-table-wrapper .data-table td {
-    vertical-align: middle;
-    padding: 0.45rem 0.5rem;
-}
+    .dokumen-table-wrapper .data-table th,
+    .dokumen-table-wrapper .data-table td {
+        vertical-align: middle;
+        padding: 0.45rem 0.5rem;
+    }
 
-/* ---- Column widths via <th> hints ---- */
-/* No column */
-.dokumen-table-wrapper .data-table th:first-child,
-.dokumen-table-wrapper .data-table td:first-child {
-    width: 36px;
-    text-align: center;
-    white-space: nowrap;
-}
-/* Aksi column */
-.dokumen-table-wrapper .data-table th:last-child,
-.dokumen-table-wrapper .data-table td:last-child {
-    width: 40px;
-    text-align: center;
-}
+    /* ---- Column widths via <th> hints ---- */
+    /* No column */
+    .dokumen-table-wrapper .data-table th:first-child,
+    .dokumen-table-wrapper .data-table td:first-child {
+        width: 36px;
+        text-align: center;
+        white-space: nowrap;
+    }
 
-/* Jenis Dokumen: give it room but not too greedy */
-.dokumen-table-wrapper .data-table .col-dokumen-name {
-    min-width: 160px;
-    max-width: 220px;
-}
+    /* Aksi column */
+    .dokumen-table-wrapper .data-table th:last-child,
+    .dokumen-table-wrapper .data-table td:last-child {
+        width: 40px;
+        text-align: center;
+    }
 
-/* --- Dok Select Custom Display (overlay trick) --- */
-/* (Basic overlay structure now in styles.css) */
-.dok-select-display.is-focused {
-    border-color: var(--primary, #00AEEF);
-    box-shadow: 0 0 0 2px rgba(0, 174, 239, 0.15);
-}
+    /* Jenis Dokumen: give it room but not too greedy */
+    .dokumen-table-wrapper .data-table .col-dokumen-name {
+        min-width: 160px;
+        max-width: 220px;
+    }
 
-/* Checklist (checkbox) columns: keep them tight */
-.dokumen-table-wrapper th.col-checklist,
-.dokumen-table-wrapper td.col-checklist {
-    width: 38px !important;
-    min-width: 38px;
-    max-width: 38px;
-    text-align: center !important;
-    padding: 0.3rem 0 !important;
-    white-space: nowrap;
-}
-.dokumen-table-wrapper td.col-checklist input[type="checkbox"] {
-    width: 15px;
-    height: 15px;
-    margin: 0;
-    cursor: pointer;
-}
+    /* --- Dok Select Custom Display (overlay trick) --- */
+    /* (Basic overlay structure now in styles.css) */
+    .dok-select-display.is-focused {
+        border-color: var(--primary, #00AEEF);
+        box-shadow: 0 0 0 2px rgba(0, 174, 239, 0.15);
+    }
 
-/* Status column */
-.dokumen-table-wrapper .col-status {
-    width: 115px;
-    min-width: 100px;
-}
-.dokumen-table-wrapper .col-status select.form-control {
-    padding: 0.3rem 0.4rem;
-    font-size: 0.75rem;
-}
+    /* Checklist (checkbox) columns: keep them tight */
+    .dokumen-table-wrapper th.col-checklist,
+    .dokumen-table-wrapper td.col-checklist {
+        width: 38px !important;
+        min-width: 38px;
+        max-width: 38px;
+        text-align: center !important;
+        padding: 0.3rem 0 !important;
+        white-space: nowrap;
+    }
 
-/* Tersangka column: allow the searchable-select to stay contained */
-.dokumen-table-wrapper .col-tersangka {
-    min-width: 170px;
-    width: 22%;
-}
-.dokumen-table-wrapper .col-tersangka .searchable-select-container {
-    min-width: 0;
-    width: 100%;
-}
-.dokumen-table-wrapper .col-tersangka .searchable-select-display {
-    font-size: 0.75rem;
-    padding: 0.3rem 0.5rem;
-    min-height: unset;
-}
+    .dokumen-table-wrapper td.col-checklist input[type="checkbox"] {
+        width: 15px;
+        height: 15px;
+        margin: 0;
+        cursor: pointer;
+    }
 
-/* ---- Header group labels (2-row header) ---- */
-.header-autentikasi,
-.header-penulisan {
-    text-align: center !important;
-    font-size: 0.6rem !important;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    padding: 0.3rem 0.25rem !important;
-    border-bottom: 1px solid var(--border-color, #E2E8F0) !important;
-    white-space: nowrap;
-}
-.header-autentikasi {
-    background-color: #e0f2ff !important;
-    color: #0070a8;
-}
-.header-penulisan {
-    background-color: #f0fdf4 !important;
-    color: #15803d;
-}
-.header-identitas {
-    text-align: center !important;
-    font-size: 0.65rem !important;
-    font-weight: 700;
-    white-space: nowrap;
-}
+    /* Status column */
+    .dokumen-table-wrapper .col-status {
+        width: 115px;
+        min-width: 100px;
+    }
 
-/* Sub-header cells (row 2) matching group colours */
-th.col-checklist.compact-cell {
-    font-size: 0.6rem !important;
-    text-align: center !important;
-    padding: 0.3rem 0 !important;
-    white-space: nowrap;
-}
-th.col-checklist.compact-cell[title*="WAKTU"],
-th.col-checklist.compact-cell[title*="NAMA"],
-th.col-checklist.compact-cell[title*="TTD"] {
-    background-color: #e0f2ff;
-}
-th.col-checklist.compact-cell[title*="TERBACA"],
-th.col-checklist.compact-cell[title*="SINGKATAN"],
-th.col-checklist.compact-cell[title*="KOREKSI"],
-th.col-checklist.compact-cell[title*="BAGIAN"] {
-    background-color: #f0fdf4;
-}
+    .dokumen-table-wrapper .col-status select.form-control {
+        padding: 0.3rem 0.4rem;
+        font-size: 0.75rem;
+    }
 
-/* ========================================================
+    /* Tersangka column: allow the searchable-select to stay contained */
+    .dokumen-table-wrapper .col-tersangka {
+        min-width: 170px;
+        width: 22%;
+    }
+
+    .dokumen-table-wrapper .col-tersangka .searchable-select-container {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .dokumen-table-wrapper .col-tersangka .searchable-select-display {
+        font-size: 0.75rem;
+        padding: 0.3rem 0.5rem;
+        min-height: unset;
+    }
+
+    /* ---- Header group labels (2-row header) ---- */
+    .header-autentikasi,
+    .header-penulisan {
+        text-align: center !important;
+        font-size: 0.6rem !important;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        padding: 0.3rem 0.25rem !important;
+        border-bottom: 1px solid var(--border-color, #E2E8F0) !important;
+        white-space: nowrap;
+    }
+
+    .header-autentikasi {
+        background-color: #e0f2ff !important;
+        color: #0070a8;
+    }
+
+    .header-penulisan {
+        background-color: #f0fdf4 !important;
+        color: #15803d;
+    }
+
+    .header-identitas {
+        text-align: center !important;
+        font-size: 0.65rem !important;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    /* Sub-header cells (row 2) matching group colours */
+    th.col-checklist.compact-cell {
+        font-size: 0.6rem !important;
+        text-align: center !important;
+        padding: 0.3rem 0 !important;
+        white-space: nowrap;
+    }
+
+    th.col-checklist.compact-cell[title*="WAKTU"],
+    th.col-checklist.compact-cell[title*="NAMA"],
+    th.col-checklist.compact-cell[title*="TTD"] {
+        background-color: #e0f2ff;
+    }
+
+    th.col-checklist.compact-cell[title*="TERBACA"],
+    th.col-checklist.compact-cell[title*="SINGKATAN"],
+    th.col-checklist.compact-cell[title*="KOREKSI"],
+    th.col-checklist.compact-cell[title*="BAGIAN"] {
+        background-color: #f0fdf4;
+    }
+
+    /* ========================================================
    Form Field Validation
    ======================================================== */
-.form-control.is-invalid {
-    border-color: var(--danger) !important;
-    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
-    animation: shake 0.35s ease;
-}
-.field-error-msg {
-    color: var(--danger);
-    font-size: 0.75rem;
-    margin-top: 0.3rem;
-    display: none;
-}
-.field-error-msg.visible {
-    display: block;
-}
-@keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    20%       { transform: translateX(-6px); }
-    40%       { transform: translateX(6px); }
-    60%       { transform: translateX(-4px); }
-    80%       { transform: translateX(4px); }
-}
+    .form-control.is-invalid {
+        border-color: var(--danger) !important;
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+        animation: shake 0.35s ease;
+    }
+
+    .field-error-msg {
+        color: var(--danger);
+        font-size: 0.75rem;
+        margin-top: 0.3rem;
+        display: none;
+    }
+
+    .field-error-msg.visible {
+        display: block;
+    }
+
+    @keyframes shake {
+
+        0%,
+        100% {
+            transform: translateX(0);
+        }
+
+        20% {
+            transform: translateX(-6px);
+        }
+
+        40% {
+            transform: translateX(6px);
+        }
+
+        60% {
+            transform: translateX(-4px);
+        }
+
+        80% {
+            transform: translateX(4px);
+        }
+    }
 </style>
 
 <div class="form-container" id="kunjunganWizardContainer" style="display: none; padding: 0;">
@@ -202,21 +234,22 @@ th.col-checklist.compact-cell[title*="BAGIAN"] {
         style="display: none !important; margin: 1.5rem 1.5rem 0 1.5rem;">
         <i class="ph ph-info" style="font-size: 1.5rem; margin-right: 1rem;"></i>
         <div>
-            <strong>Kunjungan Aktif:</strong> <span id="lblKunjunganPasien"></span> (<span id="lblKunjunganRm"></span>)<br>
+            <strong>Kunjungan Aktif:</strong> <span id="lblKunjunganPasien"></span> (<span
+                id="lblKunjunganRm"></span>)<br>
             <small>Silakan lengkapi tabel dokumen di bawah ini.</small>
         </div>
     </div>
 
     <div class="kunjungan-wizard-container">
         <div class="kunjungan-wizard-track" id="wizardTrack">
-            
+
             <!-- ====== HEADER WIZARD (STEP 1) ====== -->
             <div class="kunjungan-wizard-step" id="step1">
                 <div class="form-header">
                     <h3><i class="ph ph-user"></i> Data Kunjungan Baru</h3>
                     <p>Pencarian rekam medis dan penentuan detail rawat inap terakhir pasien.</p>
                 </div>
-                
+
                 <form id="formKunjunganData" class="kunjungan-form" onsubmit="handleKunjunganHeaderSubmit(event)">
                     <div class="form-section mb-4">
                         <div class="form-grid">
@@ -259,7 +292,8 @@ th.col-checklist.compact-cell[title*="BAGIAN"] {
                             <div class="form-grid-2-cols"
                                 style="grid-column: span 3; display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem;">
                                 <div class="form-group">
-                                    <label for="dpjpName" class="form-label required">DPJP (Dokter Penanggung Jawab Pelayanan)</label>
+                                    <label for="dpjpName" class="form-label required">DPJP (Dokter Penanggung Jawab
+                                        Pelayanan)</label>
                                     <select id="dpjpName" name="dpjp_name" class="form-control" required>
                                         <option value="" disabled selected>Memuat data dokter...</option>
                                     </select>
@@ -289,15 +323,17 @@ th.col-checklist.compact-cell[title*="BAGIAN"] {
                     </div>
 
                     <div class="form-actions mt-4 d-flex" style="justify-content: flex-end; gap: 1rem;">
-                        <button type="button" class="btn btn-outline" onclick="resetFormKunjunganAndHide()">Batal</button>
-                        <button type="submit" class="btn btn-primary is-pending" id="btnLanjutDokumen"><i class="ph ph-arrow-right"></i> Selanjutnya</button>
+                        <button type="button" class="btn btn-outline"
+                            onclick="resetFormKunjunganAndHide()">Batal</button>
+                        <button type="submit" class="btn btn-primary is-pending" id="btnLanjutDokumen"><i
+                                class="ph ph-arrow-right"></i> Selanjutnya</button>
                     </div>
                 </form>
             </div>
-            
+
             <!-- ====== DETAIL KASUS & DOKUMEN CHECKLIST (STEP 2) ====== -->
             <div class="kunjungan-wizard-step" id="step2">
-                
+
                 <!-- Section: Detail Kasus & Perawatan -->
                 <div class="form-section">
                     <div class="form-header">
@@ -310,7 +346,8 @@ th.col-checklist.compact-cell[title*="BAGIAN"] {
                         <div class="checkbox-group row-group" id="statusKasusGroup">
                             <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="KLL">
                                 KLL</label>
-                            <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Hemodialisa">
+                            <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]"
+                                    value="Hemodialisa">
                                 Hemodialisa</label>
                             <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Transfusi">
                                 Transfusi</label>
@@ -318,7 +355,8 @@ th.col-checklist.compact-cell[title*="BAGIAN"] {
                                 Operatif</label>
                             <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Intensif">
                                 Intensif</label>
-                            <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Persalinan">
+                            <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]"
+                                    value="Persalinan">
                                 Persalinan</label>
                             <label class="checkbox-pill"><input type="checkbox" name="status_kasus[]" value="Meninggal">
                                 Meninggal</label>
@@ -329,8 +367,10 @@ th.col-checklist.compact-cell[title*="BAGIAN"] {
                 </div>
 
                 <!-- Section: Tabel Checklist Dokumen Dinamis -->
-                <div class="form-section" style="margin-top: 2rem; border-top: 1px solid var(--gray-200); padding-top: 1.5rem;">
-                    <div class="form-header d-flex" style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="form-section"
+                    style="margin-top: 2rem; border-top: 1px solid var(--gray-200); padding-top: 1.5rem;">
+                    <div class="form-header d-flex"
+                        style="display: flex; justify-content: space-between; align-items: center;">
                         <div>
                             <h3><i class="ph ph-list-checks"></i> Kelengkapan Dokumen</h3>
                             <p>Catat daftar dokumen yang diterima dan periksa kelengkapannya.</p>
@@ -346,7 +386,8 @@ th.col-checklist.compact-cell[title*="BAGIAN"] {
                                 <tr>
                                     <th rowspan="2" style="width: 36px;">No</th>
                                     <th rowspan="2">Jenis Dokumen</th>
-                                    <th class="header-identitas col-checklist compact-cell" rowspan="2" title="IDENTITAS PASIEN">IDT</th>
+                                    <th class="header-identitas col-checklist compact-cell" rowspan="2"
+                                        title="IDENTITAS PASIEN">IDT</th>
                                     <th colspan="5" class="header-autentikasi">AUTENTIKASI</th>
                                     <th colspan="4" class="header-penulisan">PENULISAN</th>
                                     <th rowspan="2" style="width: 110px;">Status</th>
@@ -379,22 +420,24 @@ th.col-checklist.compact-cell[title*="BAGIAN"] {
 
                     <div class="form-group mt-3">
                         <label for="keteranganRM" class="form-label">Keterangan Tambahan</label>
-                        <textarea id="keteranganRM" name="keterangan" class="form-control" placeholder="Tulis catatan jika ada..."
-                            style="height: 60px;"></textarea>
+                        <textarea id="keteranganRM" name="keterangan" class="form-control"
+                            placeholder="Tulis catatan jika ada..." style="height: 60px;"></textarea>
                     </div>
 
                     <div class="form-actions mt-4 d-flex" style="justify-content: space-between; align-items: center;">
-                        <button type="button" class="btn btn-outline" onclick="goToStep1()"><i class="ph ph-arrow-left"></i> Kembali</button>
+                        <button type="button" class="btn btn-outline" onclick="goToStep1()"><i
+                                class="ph ph-arrow-left"></i> Kembali</button>
                         <div style="display:flex; gap: 1rem;">
-                            <button type="button" class="btn btn-outline" onclick="resetFormKunjunganAndHide()">Batal</button>
+                            <button type="button" class="btn btn-outline"
+                                onclick="resetFormKunjunganAndHide()">Batal</button>
                             <button type="button" class="btn btn-primary" onclick="submitDokumenOnly()"><i
                                     class="ph ph-floppy-disk"></i> Simpan Transaksi</button>
                         </div>
                     </div>
                 </div>
-                
+
             </div>
-            
+
         </div>
     </div>
 </div>
