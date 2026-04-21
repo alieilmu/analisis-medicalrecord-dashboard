@@ -26,9 +26,10 @@
         <!-- Sidebar Navigation -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <div class="brand-logo">
-                    <img src="img/logo.png" alt="Edelweiss Hospital"
-                        style="height: 48px; width: auto; object-fit: contain;">
+                <div class="brand-logo"
+                    style="display: flex; align-items: center; justify-content: center; padding: 2px; background: #fff; border-radius: 0 0 20px 0;">
+                    <img src="img/Logo Edelweiss hospital-01.svg" alt="Edelweiss Hospital"
+                        style="max-height: 80px; width: 100%; object-fit: contain;">
                 </div>
             </div>
 
@@ -63,7 +64,8 @@
                         </a>
                         <ul class="submenu"
                             style="display:none; list-style:none; padding-left:2.5rem; margin-top:0.25rem;">
-                            <li class="nav-item mb-1"><a href="#" data-target="view-laporan-klpcm" data-url="laporan-klpcm.html" class="nav-link"
+                            <li class="nav-item mb-1"><a href="#" data-target="view-laporan-klpcm"
+                                    data-url="laporan-klpcm.html" class="nav-link"
                                     style="padding:0.5rem; font-size:0.875rem;">Laporan KLPCM</a></li>
                             <li class="nav-item mb-1"><a href="#" data-target="view-laporan-dmr" class="nav-link"
                                     style="padding:0.5rem; font-size:0.875rem;">Laporan DMR</a></li>
@@ -252,8 +254,11 @@
                         <div class="section-header">
                             <h2>Daftar Kunjungan Pasien & Status Dokumen</h2>
                             <div class="table-actions" style="display: flex; gap: 0.5rem; align-items: center;">
-                                <input type="text" id="filterSearch" class="form-control form-control-sm" placeholder="Cari Pasien/RM..." style="width: 200px; padding: 0.4rem 0.8rem; border-radius: 8px;">
-                                <select id="filterStatus" class="form-select form-select-sm" style="width: 150px; padding: 0.4rem 0.8rem; border-radius: 8px;">
+                                <input type="text" id="filterSearch" class="form-control form-control-sm"
+                                    placeholder="Cari Pasien/RM..."
+                                    style="width: 200px; padding: 0.4rem 0.8rem; border-radius: 8px;">
+                                <select id="filterStatus" class="form-select form-select-sm"
+                                    style="width: 150px; padding: 0.4rem 0.8rem; border-radius: 8px;">
                                     <option value="">Semua Status</option>
                                     <option value="Review">Masa Tenggang</option>
                                     <option value="Dikembalikan">Dikembalikan</option>
@@ -271,10 +276,17 @@
                             <table class="data-table">
                                 <thead>
                                     <tr>
-                                        <th class="sortable" data-sort="created_at" style="cursor:pointer;">Tgl Analisis <i class="ph ph-arrows-down-up ms-1 text-muted sort-icon"></i></th>
-                                        <th class="sortable" data-sort="nama_pasien" style="cursor:pointer;">Nama Pasien <i class="ph ph-arrows-down-up ms-1 text-muted sort-icon"></i></th>
-                                        <th class="sortable" data-sort="tgl_keluar" style="cursor:pointer;">Tgl Keluar <i class="ph ph-arrows-down-up ms-1 text-muted sort-icon"></i></th>
-                                        <th class="sortable" data-sort="status" style="cursor:pointer;">Status <i class="ph ph-arrows-down-up ms-1 text-muted sort-icon"></i></th>
+                                        <th class="sortable" data-sort="created_at" style="cursor:pointer;">Tgl Analisis
+                                            <i class="ph ph-arrows-down-up ms-1 text-muted sort-icon"></i>
+                                        </th>
+                                        <th class="sortable" data-sort="nama_pasien" style="cursor:pointer;">Nama Pasien
+                                            <i class="ph ph-arrows-down-up ms-1 text-muted sort-icon"></i>
+                                        </th>
+                                        <th class="sortable" data-sort="tgl_keluar" style="cursor:pointer;">Tgl Keluar
+                                            <i class="ph ph-arrows-down-up ms-1 text-muted sort-icon"></i>
+                                        </th>
+                                        <th class="sortable" data-sort="status" style="cursor:pointer;">Status <i
+                                                class="ph ph-arrows-down-up ms-1 text-muted sort-icon"></i></th>
                                         <th>Tersangka</th>
                                         <th>Petugas</th>
                                         <th>Aksi</th>

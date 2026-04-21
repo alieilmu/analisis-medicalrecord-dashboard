@@ -74,21 +74,26 @@
 
 <!-- TAB CONTENT: UNIT -->
 <div class="klpcm-panel" id="panel-unit">
-    <div class="card border-0 shadow-sm mb-0 overflow-hidden">
-        <!-- Stacked Chart -->
-        <div class="chart-zone px-4 pt-4 pb-2">
+    <!-- Stacked Chart -->
+    <div class="card mb-4 overflow-hidden">
+        <div class="chart-zone px-4 pt-4 pb-4">
             <canvas id="chartUnit" height="110"></canvas>
         </div>
-        <!-- Table -->
+    </div>
+
+    <div style="height: 30px;"></div>
+
+    <!-- Table -->
+    <div class="card shadow-sm overflow-hidden p-3">
         <div class="table-responsive">
             <table class="data-table">
                 <thead>
                     <tr>
                         <th class="text-center" style="width:50px;">NO</th>
-                        <th class="text-center">NAMA UNIT / BAGIAN</th>
-                        <th class="text-center">TOTAL KESELURUHAN</th>
-                        <th class="text-center">DI LENGKAPI</th>
-                        <th class="text-center">TIDAK LENGKAP</th>
+                        <th>NAMA UNIT / BAGIAN</th>
+                        <th class="text-center" style="width:180px;">TOTAL KESELURUHAN</th>
+                        <th class="text-center" style="width:150px;">DI LENGKAPI</th>
+                        <th class="text-center" style="width:150px;">TIDAK LENGKAP</th>
                         <th class="text-center" style="width:260px;">PERSENTASE PENGERJAAN</th>
                         <th class="text-center" style="width:80px;">AKSI</th>
                     </tr>
@@ -106,33 +111,51 @@
 
 <!-- TAB CONTENT: DOKTER -->
 <div class="klpcm-panel" id="panel-dokter" style="display: none;">
-    <div class="card border-0 shadow-sm mb-0 overflow-hidden">
-        <div class="chart-zone px-4 pt-4 pb-2">
+    <!-- Chart Section -->
+    <div class="card mb-4 overflow-hidden">
+        <div class="chart-zone px-4 pt-4 pb-4">
             <canvas id="chartDokter" height="110"></canvas>
         </div>
-        <div class="px-4 py-3 border-top border-bottom" style="background-color: #f8fafc; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+    </div>
+
+    <div style="height: 30px;"></div>
+
+    <!-- Filter Section -->
+    <div class="card mb-4 shadow-sm">
+        <div class="px-4 py-4"
+            style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
             <div style="display: flex; align-items: center; gap: 1rem;">
-                <div style="width: 36px; height: 36px; border-radius: 10px; background: #e0e7ff; color: #4f46e5; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(79, 70, 229, 0.1); flex-shrink: 0;">
-                    <i class="ph ph-funnel" style="font-size: 18px;"></i>
+                <div
+                    style="width: 42px; height: 42px; border-radius: 12px; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 174, 239, 0.15); flex-shrink: 0;">
+                    <i class="ph ph-funnel-simple" style="font-size: 20px;"></i>
                 </div>
                 <div style="display: flex; flex-direction: column;">
-                    <span style="font-size: 14px; font-weight: 700; color: #1e293b; line-height: 1.2;">Filter KSM</span>
-                    <span style="font-size: 12px; color: #64748b;">Pilih spesialis untuk menyaring data dokter</span>
+                    <span style="font-size: 15px; font-weight: 700; color: var(--text-dark); line-height: 1.2;">Filter
+                        Spesialisasi (KSM)</span>
+                    <span style="font-size: 12px; color: var(--text-muted);">Saring daftar dokter berdasarkan Kelompok Staf Medis</span>
                 </div>
             </div>
-            <select id="filterKsmDokter" class="form-select border-0 shadow-sm" style="width: auto; min-width: 250px; cursor: pointer; border-radius: 10px; font-weight: 600; color: #334155; padding: 0.6rem 2.5rem 0.6rem 1rem; background-color: #ffffff;" onchange="filterDokterByKSM()">
+            <select id="filterKsmDokter" class="form-select shadow-sm"
+                style="width: auto; min-width: 280px; cursor: pointer; border-radius: 10px; font-weight: 600; color: var(--text-body); padding: 0.75rem 2.5rem 0.75rem 1rem; background-color: var(--bg-surface); border: 1px solid var(--border-color);"
+                onchange="filterDokterByKSM()">
                 <option value="">Semua KSM</option>
             </select>
         </div>
+    </div>
+
+    <div style="height: 30px;"></div>
+
+    <!-- Table Section -->
+    <div class="card shadow-sm overflow-hidden p-3">
         <div class="table-responsive">
             <table class="data-table">
                 <thead>
                     <tr>
                         <th class="text-center" style="width:50px;">NO</th>
-                        <th class="text-center">NAMA DOKTER</th>
-                        <th class="text-center">TOTAL KESELURUHAN</th>
-                        <th class="text-center">DI LENGKAPI</th>
-                        <th class="text-center">TIDAK LENGKAP</th>
+                        <th>NAMA DOKTER</th>
+                        <th class="text-center" style="width:180px;">TOTAL KESELURUHAN</th>
+                        <th class="text-center" style="width:150px;">DI LENGKAPI</th>
+                        <th class="text-center" style="width:150px;">TIDAK LENGKAP</th>
                         <th class="text-center" style="width:260px;">PERSENTASE PENGERJAAN</th>
                         <th class="text-center" style="width:80px;">AKSI</th>
                     </tr>
@@ -149,19 +172,26 @@
 
 <!-- TAB CONTENT: KSM -->
 <div class="klpcm-panel" id="panel-ksm" style="display: none;">
-    <div class="card border-0 shadow-sm mb-0 overflow-hidden">
-        <div class="chart-zone px-4 pt-4 pb-2">
+    <!-- Stacked Chart -->
+    <div class="card mb-4 overflow-hidden">
+        <div class="chart-zone px-4 pt-4 pb-4">
             <canvas id="chartKSM" height="110"></canvas>
         </div>
+    </div>
+
+    <div style="height: 30px;"></div>
+
+    <!-- Table -->
+    <div class="card shadow-sm overflow-hidden p-3">
         <div class="table-responsive">
             <table class="data-table">
                 <thead>
                     <tr>
                         <th class="text-center" style="width:50px;">NO</th>
-                        <th class="text-center">SPESIALISASI / KSM</th>
-                        <th class="text-center">TOTAL KESELURUHAN</th>
-                        <th class="text-center">DI LENGKAPI</th>
-                        <th class="text-center">TIDAK LENGKAP</th>
+                        <th>SPESIALISASI / KSM</th>
+                        <th class="text-center" style="width:180px;">TOTAL KESELURUHAN</th>
+                        <th class="text-center" style="width:150px;">DI LENGKAPI</th>
+                        <th class="text-center" style="width:150px;">TIDAK LENGKAP</th>
                         <th class="text-center" style="width:260px;">PERSENTASE PENGERJAAN</th>
                         <th class="text-center" style="width:80px;">AKSI</th>
                     </tr>
@@ -233,7 +263,7 @@
     .klpcm-tabs {
         display: flex;
         gap: 0.5rem;
-        border-bottom: 2px solid #e2e8f0;
+        border-bottom: 2px solid var(--border-color);
         margin-bottom: 1.25rem;
     }
 
@@ -255,13 +285,13 @@
     }
 
     .klpcm-tab:hover {
-        color: #475569;
-        background: #f8fafc;
+        color: var(--text-dark);
+        background: var(--bg-surface-hover);
     }
 
     .klpcm-tab.active {
-        color: #0ea5e9;
-        border-bottom-color: #0ea5e9;
+        color: var(--primary);
+        border-bottom-color: var(--primary);
     }
 
     [data-theme="dark"] .klpcm-tab:hover {
@@ -271,9 +301,9 @@
 
     /* ---- Badge Count ---- */
     .klpcm-badge-count {
-        background: #eff6ff;
-        color: #3b82f6;
-        border: 1px solid #bfdbfe;
+        background: var(--primary-light);
+        color: var(--primary);
+        border: 1px solid var(--border-color);
         border-radius: 999px;
         padding: 4px 14px;
         font-size: 12px;
@@ -285,7 +315,7 @@
         background: var(--bg-surface);
         border-bottom: 1px solid var(--border-color);
     }
-    
+
     /* Remove old custom table styles since we use data-table */
 
     /* ---- Print ---- */

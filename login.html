@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -142,22 +143,29 @@
         }
 
         @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
         }
     </style>
 </head>
+
 <body>
     <div class="login-card">
         <div class="login-header">
             <div style="display: flex; justify-content: center; margin-bottom: 2rem;">
-                <img src="img/logo.png" alt="Edelweiss Hospital" style="width: 100%; max-width: 280px; height: auto;">
+                <img src="img/Logo Edelweiss hospital-02.svg" alt="Edelweiss Hospital"
+                    style="width: 75%; max-width: 250px; height: auto;">
             </div>
             <p style="margin-top: 1rem;">Sign in to access your dashboard</p>
         </div>
-        
+
         <div id="errorMessage" class="error-message"></div>
-        
+
         <form id="loginForm">
             <div class="form-group">
                 <label for="username">Username</label>
@@ -166,7 +174,7 @@
                     <input type="text" id="username" placeholder="Enter username" required>
                 </div>
             </div>
-            
+
             <div class="form-group">
                 <label for="password">Password</label>
                 <div class="input-group">
@@ -174,7 +182,7 @@
                     <input type="password" id="password" placeholder="Enter password" required>
                 </div>
             </div>
-            
+
             <button type="submit" class="btn-login" id="loginBtn">
                 <span id="btnText">Login</span>
                 <div id="loader" class="loader"></div>
@@ -184,4 +192,5 @@
 
     <script src="js/auth.js"></script>
 </body>
+
 </html>

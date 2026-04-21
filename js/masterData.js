@@ -2976,7 +2976,7 @@ function goToStep1() {
             tbody.innerHTML += `
                 <tr>
                     <td class="text-center text-muted">${index + 1}</td>
-                    <td class="text-center fw-semibold">${item.name}</td>
+                    <td class="fw-semibold text-dark">${item.name}</td>
                     <td class="text-center fw-bold text-dark">${item.total}</td>
                     <td class="text-center fw-bold text-success">${complete}</td>
                     <td class="text-center">
