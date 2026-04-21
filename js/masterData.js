@@ -2750,3 +2750,264 @@ function goToStep1() {
             showToast('Terjadi kesalahan sistem saat menyimpan data', 'error');
         }
     }
+
+    /**
+     * KLPCM REPORT LOGIC
+     */
+    // ── KLPCM Tab Switcher ────────────────────────────────────────────────
+    function switchKlpcmTab(tab, btn) {
+        // Hide all panels using inline style (Bootstrap not loaded in this project)
+        document.querySelectorAll('.klpcm-panel').forEach(p => p.style.display = 'none');
+        document.querySelectorAll('.klpcm-tab').forEach(b => b.classList.remove('active'));
+
+        // Show target panel
+        const targetPanel = document.getElementById('panel-' + tab);
+        if (targetPanel) targetPanel.style.display = 'block';
+        if (btn) btn.classList.add('active');
+
+        // Resize chart so it renders correctly after becoming visible
+        const canvasId = { unit: 'chartUnit', dokter: 'chartDokter', ksm: 'chartKSM' }[tab];
+        const chart = window._klpcmCharts?.[canvasId];
+        if (chart) chart.resize();
+    }
+
+    // ── KLPCM Report Loader ───────────────────────────────────────────────
+    async function initLaporanKLPCM() {
+        // Fallback if Chart.js is missing (e.g. cached index.html)
+        if (typeof Chart === 'undefined') {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';
+            script.onload = () => initLaporanKLPCM();
+            document.head.appendChild(script);
+            return;
+        }
+
+        const tbodyUnit   = document.getElementById('tbodyKLPCMUnit');
+        const tbodyDokter = document.getElementById('tbodyKLPCMDokter');
+        const tbodyKSM    = document.getElementById('tbodyKLPCMKSM');
+        if (!tbodyUnit || !tbodyDokter || !tbodyKSM) return;
+
+        const monthSelect = document.getElementById('filterKlpcmMonth');
+        const yearSelect  = document.getElementById('filterKlpcmYear');
+
+        if (monthSelect && !monthSelect.dataset.initialized) {
+            const d = new Date();
+            monthSelect.value = d.getMonth() + 1;
+            yearSelect.value  = d.getFullYear();
+            monthSelect.dataset.initialized = 'true';
+        }
+
+        const month = monthSelect?.value || (new Date().getMonth() + 1);
+        const year  = yearSelect?.value  || new Date().getFullYear();
+
+        tbodyUnit.innerHTML = '<tr><td colspan="4" class="text-center py-5"><i class="ph ph-spinner ph-spin me-2"></i> Memuat data...</td></tr>';
+
+        try {
+            const res    = await fetch(`${API_BASE_URL}/klpcm.php?month=${month}&year=${year}`);
+            const result = await res.json();
+
+            if (result.status !== 'success') throw new Error(result.message);
+
+            const { summary, unit, dokter, ksm } = result.data;
+            window._klpcmDokterRaw = dokter; // Store raw data for KSM filtering
+
+            // Populate KSM Filter for Dokter tab
+            const filterKsm = document.getElementById('filterKsmDokter');
+            if (filterKsm) {
+                const currentSelection = filterKsm.value;
+                filterKsm.innerHTML = '<option value="">Semua KSM</option>';
+                const uniqueKSMs = [...new Set(dokter.map(d => d.ksm).filter(Boolean))].sort();
+                uniqueKSMs.forEach(k => {
+                    const opt = document.createElement('option');
+                    opt.value = k; opt.textContent = k;
+                    if (k === currentSelection) opt.selected = true;
+                    filterKsm.appendChild(opt);
+                });
+            }
+
+            // ── Summary Stats
+            let totalIncomplete = summary ? parseInt(summary.total_incomplete) : 0;
+            let totalDocs       = summary ? parseInt(summary.total_docs) : 0;
+            let bestName = '-', lowestRate = 101;
+            
+            [...unit].forEach(u => {
+                const rate = u.total > 0 ? (u.incomplete / u.total) * 100 : 100;
+                if (rate < lowestRate) { lowestRate = rate; bestName = u.name; }
+            });
+            
+            const el = id => document.getElementById(id);
+            if (el('statTotalIncomplete')) el('statTotalIncomplete').textContent = totalIncomplete;
+            if (el('statBestUnit'))        el('statBestUnit').textContent        = bestName;
+            if (el('statAvgIncomplete'))   el('statAvgIncomplete').textContent   = (totalDocs > 0 ? ((totalIncomplete / totalDocs) * 100).toFixed(1) : 0) + '%';
+
+            // ── Render each tab
+            renderKLPCMTable(tbodyUnit,   unit,   'countUnit',   'Unit',   'chartUnit');
+            window.filterDokterByKSM(); // This handles rendering the Dokter table
+            renderKLPCMTable(tbodyKSM,    ksm,    'countKSM',    'KSM',    'chartKSM');
+
+            // Force default tab (Unit Penunjang)
+            switchKlpcmTab('unit', document.querySelector('.klpcm-tab[data-tab="unit"]'));
+
+        } catch (err) {
+            console.error('KLPCM Load Error:', err);
+            [tbodyUnit, tbodyDokter, tbodyKSM].forEach(tb => {
+                tb.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-4">Gagal memuat data dari server</td></tr>';
+            });
+        }
+    }
+
+    // ── Stacked Column Chart Helper ───────────────────────────────────────
+    window._klpcmCharts = window._klpcmCharts || {};
+
+    function renderKLPCMChart(canvasId, data) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+
+        // Destroy previous instance
+        if (window._klpcmCharts[canvasId]) {
+            window._klpcmCharts[canvasId].destroy();
+        }
+
+        const labels     = data.map(d => d.name);
+        const incomplete = data.map(d => parseInt(d.incomplete));
+        const complete   = data.map(d => Math.max(0, parseInt(d.total) - parseInt(d.incomplete)));
+
+        window._klpcmCharts[canvasId] = new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [
+                    {
+                        label: 'Tidak Lengkap',
+                        data: incomplete,
+                        backgroundColor: 'rgba(244, 63, 94, 0.85)',
+                        borderRadius: { topLeft: 4, topRight: 4 },
+                        borderSkipped: false,
+                        stack: 'stack'
+                    },
+                    {
+                        label: 'Lengkap',
+                        data: complete,
+                        backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                        borderRadius: { topLeft: 4, topRight: 4 },
+                        borderSkipped: false,
+                        stack: 'stack'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        align: 'end',
+                        labels: {
+                            font: { size: 13, weight: '600' },
+                            boxWidth: 14,
+                            boxHeight: 14,
+                            padding: 20,
+                            usePointStyle: true,
+                            pointStyle: 'rectRounded'
+                        }
+                    },
+                    tooltip: {
+                        titleFont: { size: 13 },
+                        bodyFont: { size: 13 },
+                        footerFont: { size: 12, style: 'italic' },
+                        padding: 10,
+                        callbacks: {
+                            footer: items => {
+                                const total = items.reduce((s, i) => s + i.raw, 0);
+                                // items[0] is incomplete, items[1] is complete (if hovered on the stack)
+                                // We'll just calculate based on the Complete dataset which is index 1
+                                const completeVal = items[0].datasetIndex === 1 ? items[0].raw : (total - items[0].raw);
+                                const pct = total > 0 ? ((completeVal / total) * 100).toFixed(1) : 0;
+                                return `Persentase Pengerjaan: ${pct}%`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        stacked: true,
+                        grid: { display: false },
+                        ticks: { font: { size: 13 }, color: '#475569' }
+                    },
+                    y: {
+                        stacked: true,
+                        beginAtZero: true,
+                        grid: { color: '#f1f5f9' },
+                        ticks: { font: { size: 13 }, color: '#475569' }
+                    }
+                }
+            }
+        });
+    }
+
+    // ── Table Renderer ────────────────────────────────────────────────────
+    function renderKLPCMTable(tbody, data, badgeId, label, chartId) {
+        tbody.innerHTML = '';
+        if (badgeId) {
+            const badge = document.getElementById(badgeId);
+            if (badge) badge.textContent = `${data.length} ${label}`;
+        }
+
+        if (data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-5">Belum ada data ketidaklengkapan di periode ini</td></tr>`;
+            renderKLPCMChart(chartId, []);
+            return;
+        }
+
+        renderKLPCMChart(chartId, data);
+
+        data.forEach((item, index) => {
+            const complete = Math.max(0, parseInt(item.total) - parseInt(item.incomplete));
+            const pct = item.total > 0 ? ((complete / item.total) * 100).toFixed(1) : 0;
+            let barColor = '#e11d48'; // danger
+            if (pct >= 50) barColor = '#f59e0b'; // warning
+            if (pct >= 80) barColor = '#10b981'; // success
+
+            tbody.innerHTML += `
+                <tr>
+                    <td class="text-center text-muted">${index + 1}</td>
+                    <td class="text-center fw-semibold">${item.name}</td>
+                    <td class="text-center fw-bold text-dark">${item.total}</td>
+                    <td class="text-center fw-bold text-success">${complete}</td>
+                    <td class="text-center">
+                        <span style="display:inline-block; padding:3px 12px; border-radius:999px; font-size:11px; font-weight:700;
+                            background:${item.incomplete > 0 ? 'rgba(244,63,94,0.1)' : '#f1f5f9'};
+                            color:${item.incomplete > 0 ? '#e11d48' : '#94a3b8'}">
+                            ${item.incomplete} dok
+                        </span>
+                    </td>
+                    <td class="text-center">
+                        <div style="display:flex; align-items:center; justify-content:center; gap:10px;">
+                            <div style="width: 100%; max-width: 150px; height:7px; border-radius:10px; background:#f1f5f9; overflow:hidden;">
+                                <div style="width:${pct}%; height:100%; border-radius:10px; background-color:${barColor}; transition:width .4s;"></div>
+                            </div>
+                            <span style="font-size:12px; font-weight:700; width:42px; text-align:right;">${pct}%</span>
+                        </div>
+                    </td>
+                    <td class="text-center">
+                        <button class="btn btn-sm btn-light border shadow-sm" onclick="showKlpcmDetail('${item.name}')" title="Lihat Detail" style="border-radius: 6px;">
+                            <i class="ph ph-eye text-primary"></i>
+                        </button>
+                    </td>
+                </tr>`;
+        });
+    }
+
+    // ── Global Filter Logic for Dokter KSM ────────────────────────────────
+    window.filterDokterByKSM = function() {
+        const tbodyDokter = document.getElementById('tbodyKLPCMDokter');
+        const filterKsm = document.getElementById('filterKsmDokter');
+        if (!tbodyDokter || !window._klpcmDokterRaw) return;
+
+        let filteredData = window._klpcmDokterRaw;
+        if (filterKsm && filterKsm.value) {
+            filteredData = window._klpcmDokterRaw.filter(d => d.ksm === filterKsm.value);
+        }
+
+        renderKLPCMTable(tbodyDokter, filteredData, 'countDokter', 'Dokter', 'chartDokter');
+    };

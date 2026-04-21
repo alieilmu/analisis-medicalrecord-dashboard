@@ -1,0 +1,314 @@
+<!-- Page Header -->
+<div class="page-header" style="display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;">
+    <div class="header-title" style="flex: 1; min-width: 0;">
+        <h2 class="mb-0">Laporan KLPCM</h2>
+        <p class="text-muted mb-0" style="font-size: 0.8rem;">Rekapitulasi Ketidaklengkapan Catatan Medis berdasarkan
+            tgl keluar pasien.</p>
+    </div>
+    <div class="klpcm-inline-filter d-flex align-items-center gap-2">
+        <span style="font-size: 12px; font-weight: 600; color: #64748b; white-space: nowrap;">Periode:</span>
+        <select id="filterKlpcmYear" class="form-control form-control-sm" style="width: 100px;"
+            onchange="initLaporanKLPCM()">
+            <option value="2024">2024</option>
+            <option value="2025">2025</option>
+            <option value="2026" selected>2026</option>
+        </select>
+        <select id="filterKlpcmMonth" class="form-control form-control-sm" style="width: 130px;"
+            onchange="initLaporanKLPCM()">
+            <option value="1">Januari</option>
+            <option value="2">Februari</option>
+            <option value="3">Maret</option>
+            <option value="4">April</option>
+            <option value="5">Mei</option>
+            <option value="6">Juni</option>
+            <option value="7">Juli</option>
+            <option value="8">Agustus</option>
+            <option value="9">September</option>
+            <option value="10">Oktober</option>
+            <option value="11">November</option>
+            <option value="12">Desember</option>
+        </select>
+    </div>
+    <button class="btn btn-primary" onclick="window.print()" style="white-space: nowrap;">
+        <i class="ph ph-printer"></i> Cetak
+    </button>
+</div>
+
+<!-- Summary Quick Stats -->
+<div class="klpcm-stats-row mt-3">
+    <div class="klpcm-stat-card klpcm-stat-blue">
+        <div class="klpcm-stat-body">
+            <p>Total Dokumen Tidak Lengkap</p>
+            <h2 id="statTotalIncomplete">0</h2>
+        </div>
+        <i class="ph ph-warning-circle klpcm-stat-icon"></i>
+    </div>
+    <div class="klpcm-stat-card klpcm-stat-green">
+        <div class="klpcm-stat-body">
+            <p>Unit/Dokter Paling Disiplin</p>
+            <h2 id="statBestUnit">-</h2>
+        </div>
+        <i class="ph ph-medal klpcm-stat-icon"></i>
+    </div>
+    <div class="klpcm-stat-card klpcm-stat-red">
+        <div class="klpcm-stat-body">
+            <p>Rata-rata Ketidaklengkapan</p>
+            <h2 id="statAvgIncomplete">0%</h2>
+        </div>
+        <i class="ph ph-chart-pie klpcm-stat-icon"></i>
+    </div>
+</div>
+
+<!-- Tab Navigation -->
+<div class="klpcm-tabs mt-4">
+    <button class="klpcm-tab active" data-tab="unit" onclick="switchKlpcmTab('unit', this)">
+        <i class="ph ph-buildings"></i> Unit Penunjang
+    </button>
+    <button class="klpcm-tab" data-tab="dokter" onclick="switchKlpcmTab('dokter', this)">
+        <i class="ph ph-stethoscope"></i> Per Dokter
+    </button>
+    <button class="klpcm-tab" data-tab="ksm" onclick="switchKlpcmTab('ksm', this)">
+        <i class="ph ph-users-three"></i> KSM / Spesialis
+    </button>
+</div>
+
+<!-- TAB CONTENT: UNIT -->
+<div class="klpcm-panel" id="panel-unit">
+    <div class="card border-0 shadow-sm mb-0 overflow-hidden">
+        <!-- Stacked Chart -->
+        <div class="chart-zone px-4 pt-4 pb-2">
+            <canvas id="chartUnit" height="110"></canvas>
+        </div>
+        <!-- Table -->
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center" style="width:50px;">NO</th>
+                        <th class="text-center">NAMA UNIT / BAGIAN</th>
+                        <th class="text-center">TOTAL KESELURUHAN</th>
+                        <th class="text-center">DI LENGKAPI</th>
+                        <th class="text-center">TIDAK LENGKAP</th>
+                        <th class="text-center" style="width:260px;">PERSENTASE PENGERJAAN</th>
+                        <th class="text-center" style="width:80px;">AKSI</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyKLPCMUnit">
+                    <tr>
+                        <td colspan="7" class="text-center py-5"><i class="ph ph-spinner ph-spin me-2"></i> Memuat
+                            data...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- TAB CONTENT: DOKTER -->
+<div class="klpcm-panel" id="panel-dokter" style="display: none;">
+    <div class="card border-0 shadow-sm mb-0 overflow-hidden">
+        <div class="chart-zone px-4 pt-4 pb-2">
+            <canvas id="chartDokter" height="110"></canvas>
+        </div>
+        <div class="px-4 py-3 border-top border-bottom" style="background-color: #f8fafc; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="width: 36px; height: 36px; border-radius: 10px; background: #e0e7ff; color: #4f46e5; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(79, 70, 229, 0.1); flex-shrink: 0;">
+                    <i class="ph ph-funnel" style="font-size: 18px;"></i>
+                </div>
+                <div style="display: flex; flex-direction: column;">
+                    <span style="font-size: 14px; font-weight: 700; color: #1e293b; line-height: 1.2;">Filter KSM</span>
+                    <span style="font-size: 12px; color: #64748b;">Pilih spesialis untuk menyaring data dokter</span>
+                </div>
+            </div>
+            <select id="filterKsmDokter" class="form-select border-0 shadow-sm" style="width: auto; min-width: 250px; cursor: pointer; border-radius: 10px; font-weight: 600; color: #334155; padding: 0.6rem 2.5rem 0.6rem 1rem; background-color: #ffffff;" onchange="filterDokterByKSM()">
+                <option value="">Semua KSM</option>
+            </select>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center" style="width:50px;">NO</th>
+                        <th class="text-center">NAMA DOKTER</th>
+                        <th class="text-center">TOTAL KESELURUHAN</th>
+                        <th class="text-center">DI LENGKAPI</th>
+                        <th class="text-center">TIDAK LENGKAP</th>
+                        <th class="text-center" style="width:260px;">PERSENTASE PENGERJAAN</th>
+                        <th class="text-center" style="width:80px;">AKSI</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyKLPCMDokter">
+                    <tr>
+                        <td colspan="7" class="text-center py-4">Memuat...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- TAB CONTENT: KSM -->
+<div class="klpcm-panel" id="panel-ksm" style="display: none;">
+    <div class="card border-0 shadow-sm mb-0 overflow-hidden">
+        <div class="chart-zone px-4 pt-4 pb-2">
+            <canvas id="chartKSM" height="110"></canvas>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center" style="width:50px;">NO</th>
+                        <th class="text-center">SPESIALISASI / KSM</th>
+                        <th class="text-center">TOTAL KESELURUHAN</th>
+                        <th class="text-center">DI LENGKAPI</th>
+                        <th class="text-center">TIDAK LENGKAP</th>
+                        <th class="text-center" style="width:260px;">PERSENTASE PENGERJAAN</th>
+                        <th class="text-center" style="width:80px;">AKSI</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyKLPCMKSM">
+                    <tr>
+                        <td colspan="7" class="text-center py-4">Memuat...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+<style>
+    /* ---- Stats Row ---- */
+    .klpcm-stats-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+    }
+
+    .klpcm-stat-card {
+        border-radius: 14px;
+        padding: 1.25rem 1.5rem;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .klpcm-stat-blue {
+        background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    }
+
+    .klpcm-stat-green {
+        background: linear-gradient(135deg, #10b981, #059669);
+    }
+
+    .klpcm-stat-red {
+        background: linear-gradient(135deg, #f43f5e, #e11d48);
+    }
+
+    .klpcm-stat-body p {
+        margin: 0;
+        font-size: 12px;
+        opacity: 0.85;
+        color: white !important;
+    }
+
+    .klpcm-stat-body h2 {
+        margin: 4px 0 0;
+        font-size: 2rem;
+        font-weight: 700;
+        color: white !important;
+    }
+
+    .klpcm-stat-icon {
+        font-size: 3rem;
+        opacity: 0.18;
+        position: absolute;
+        right: 1rem;
+    }
+
+    /* ---- Tab Navigation ---- */
+    .klpcm-tabs {
+        display: flex;
+        gap: 0.5rem;
+        border-bottom: 2px solid #e2e8f0;
+        margin-bottom: 1.25rem;
+    }
+
+    .klpcm-tab {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.6rem 1.25rem;
+        border: none;
+        background: transparent;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #94a3b8;
+        border-bottom: 3px solid transparent;
+        margin-bottom: -2px;
+        cursor: pointer;
+        transition: color 0.2s, border-color 0.2s;
+        border-radius: 4px 4px 0 0;
+    }
+
+    .klpcm-tab:hover {
+        color: #475569;
+        background: #f8fafc;
+    }
+
+    .klpcm-tab.active {
+        color: #0ea5e9;
+        border-bottom-color: #0ea5e9;
+    }
+
+    /* ---- Badge Count ---- */
+    .klpcm-badge-count {
+        background: #eff6ff;
+        color: #3b82f6;
+        border: 1px solid #bfdbfe;
+        border-radius: 999px;
+        padding: 4px 14px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    /* ---- Table ---- */
+    .klpcm-panel .table thead th {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-weight: 700;
+        color: #64748b;
+        padding: 0.85rem 0.75rem;
+        border: none;
+    }
+
+    .klpcm-panel .table tbody td {
+        padding: 0.85rem 0.75rem;
+        font-size: 13px;
+        border-color: #f1f5f9;
+    }
+
+    /* ---- Chart Area ---- */
+    .chart-zone {
+        background: #fafbfc;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    /* ---- Print ---- */
+    @media print {
+
+        .klpcm-tabs,
+        .klpcm-inline-filter,
+        button {
+            display: none !important;
+        }
+
+        .klpcm-panel.d-none {
+            display: block !important;
+        }
+    }
+</style>

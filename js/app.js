@@ -277,7 +277,8 @@ async function triggerViewInitializer(targetId) {
         'view-master-pasien': typeof initMasterPasien === 'function' ? initMasterPasien : null,
         'view-master-dokter': typeof initMasterDokter === 'function' ? initMasterDokter : null,
         'view-master-kunjungan': typeof initMasterKunjungan === 'function' ? initMasterKunjungan : null,
-        'view-resume-analisis': typeof updateDashboardData === 'function' ? updateDashboardData : null
+        'view-resume-analisis': typeof updateDashboardData === 'function' ? updateDashboardData : null,
+        'view-laporan-klpcm': typeof initLaporanKLPCM === 'function' ? initLaporanKLPCM : null
     };
 
     const initializer = viewInitializers[targetId];

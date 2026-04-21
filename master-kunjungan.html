@@ -1,13 +1,3 @@
-<div class="page-header" style="display:flex; justify-content:space-between; align-items:center;">
-    <div class="header-title">
-        <h2>Analisis Dokumen</h2>
-        <p>Analisis kelengkapan rekam medis pasien setelah selesai pelayanan rawat inap.</p>
-    </div>
-    <button class="btn btn-primary" onclick="openKunjunganModal()">
-        <i class="ph ph-plus"></i> Input Kunjungan Baru
-    </button>
-</div>
-
 <style>
     /* ========================================================
    Wizard Container
@@ -228,7 +218,7 @@
     }
 </style>
 
-<div class="form-container" id="kunjunganWizardContainer" style="display: none; padding: 0;">
+<div class="form-container" id="kunjunganWizardContainer" style="display: block; padding: 0;">
     <!-- Kunjungan Info Alert (Shown after modal submit in step 2) -->
     <div id="kunjunganActiveAlert" class="alert alert-info d-flex align-items-center"
         style="display: none !important; margin: 1.5rem 1.5rem 0 1.5rem;">

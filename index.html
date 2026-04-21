@@ -63,7 +63,7 @@
                         </a>
                         <ul class="submenu"
                             style="display:none; list-style:none; padding-left:2.5rem; margin-top:0.25rem;">
-                            <li class="nav-item mb-1"><a href="#" data-target="view-laporan-klpcm" class="nav-link"
+                            <li class="nav-item mb-1"><a href="#" data-target="view-laporan-klpcm" data-url="laporan-klpcm.html" class="nav-link"
                                     style="padding:0.5rem; font-size:0.875rem;">Laporan KLPCM</a></li>
                             <li class="nav-item mb-1"><a href="#" data-target="view-laporan-dmr" class="nav-link"
                                     style="padding:0.5rem; font-size:0.875rem;">Laporan DMR</a></li>
@@ -365,11 +365,11 @@
                         <strong>Master Data > Data Pasien</strong>.
                     </p>
                 </section>
-                <section id="view-laporan-klpcm" class="view-section">
-                    <div class="page-header">
-                        <h1 class="page-title">Laporan KLPCM</h1>
+                <section id="view-laporan-klpcm" class="view-section" data-url="laporan-klpcm.html">
+                    <div class="loader-container text-center py-5">
+                        <i class="ph ph-spinner ph-spin" style="font-size: 2rem;"></i>
+                        <p>Memuat Laporan KLPCM...</p>
                     </div>
-                    <p>Halaman ini sedang dalam pengembangan. Filter: Per Dokter, Unit, KSM.</p>
                 </section>
                 <section id="view-laporan-dmr" class="view-section">
                     <div class="page-header">
@@ -481,6 +481,7 @@
     </div>
 
     <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
     <script src="js/mockData.js"></script>
     <script src="js/masterData.js"></script>
