@@ -67,6 +67,57 @@ window.initDashboard = function () {
         endInput.addEventListener('change', updateDashboardData);
     }
 
+    // Initialize Sort/Filter State
+    window.currentSortBy = 'priority';
+    window.currentSortOrder = 'ASC';
+
+    const searchInput = document.getElementById('filterSearch');
+    const statusSelect = document.getElementById('filterStatus');
+
+    if (searchInput) {
+        // debounce search slightly
+        let timeout = null;
+        searchInput.addEventListener('input', () => {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => {
+                window.currentKunjunganPage = 1; // Reset to page 1
+                updateDashboardData();
+            }, 400);
+        });
+    }
+
+    if (statusSelect) {
+        statusSelect.addEventListener('change', () => {
+            window.currentKunjunganPage = 1;
+            updateDashboardData();
+        });
+    }
+
+    // Sort headers
+    document.querySelectorAll('th.sortable').forEach(th => {
+        th.addEventListener('click', () => {
+            const sortKey = th.getAttribute('data-sort');
+            if (window.currentSortBy === sortKey) {
+                // Toggle order
+                window.currentSortOrder = window.currentSortOrder === 'ASC' ? 'DESC' : 'ASC';
+            } else {
+                window.currentSortBy = sortKey;
+                window.currentSortOrder = 'ASC';
+            }
+            
+            // Update UI Icons
+            document.querySelectorAll('th.sortable .sort-icon').forEach(icon => {
+                icon.className = 'ph ph-arrows-down-up ms-1 text-muted sort-icon';
+            });
+            const icon = th.querySelector('.sort-icon');
+            if (icon) {
+                icon.className = window.currentSortOrder === 'ASC' ? 'ph ph-sort-ascending ms-1 text-primary sort-icon' : 'ph ph-sort-descending ms-1 text-primary sort-icon';
+            }
+            
+            updateDashboardData();
+        });
+    });
+
     // 2. Pre-fetch Master Data (Silent background loading)
     prefetchMasterData();
 
@@ -108,41 +159,31 @@ window.updateDashboardData = async function () {
         // Assume global window.currentKunjunganPage is set elsewhere or defaults to 1
         const page = window.currentKunjunganPage || 1;
         const limit = 10;
-        const url = `kunjungan.php?startDate=${startInput.value}&endDate=${endInput.value}&page=${page}&limit=${limit}`;
+        
+        const searchInput = document.getElementById('filterSearch');
+        const statusSelect = document.getElementById('filterStatus');
+        const search = searchInput ? encodeURIComponent(searchInput.value) : '';
+        const status = statusSelect ? encodeURIComponent(statusSelect.value) : '';
+        const sortBy = window.currentSortBy || 'created_at';
+        const sortOrder = window.currentSortOrder || 'DESC';
+        
+        const url = `kunjungan.php?startDate=${startInput.value}&endDate=${endInput.value}&page=${page}&limit=${limit}&search=${search}&status=${status}&sortBy=${sortBy}&sortOrder=${sortOrder}`;
 
         const response = await fetchData(url);
         const results = response.data || [];
         const pagination = response.pagination || { total: 0, page: 1, totalPages: 1 };
 
-        // Update stats (We use API totals for statTotalVisits, but we might have to fetch full stats if we want accurate 'Diarsip' counts for the whole period)
-        // For now, let's just use what's returned or adjust if needed.
-        const total = pagination.total;
-        const diarsip = results.filter(r => r.status_kunjungan === 'Diarsip').length; // Note: this is only within current page!
-
-        // Calculate Dikembalikan & Masa Tenggang
-        let dikembalikan = 0;
-        let masaTenggang = 0;
-        const oneMonthAgo = new Date();
-        oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-
-        results.forEach(r => {
-            if (r.status_kunjungan !== 'Diarsip') {
-                const details = r.dokumen_detail || [];
-                const adaPR = details.some(d => d.status_kelengkapan === 'Belum Lengkap' || d.status_kelengkapan === 'Tidak Ada');
-                if (adaPR) {
-                    dikembalikan++;
-                    const tglAnalisis = new Date(r.created_at);
-                    if (tglAnalisis < oneMonthAgo) {
-                        masaTenggang++;
-                    }
-                }
-            }
-        });
+        // Use the global stats from the API response
+        const stats = response.stats || { total: 0, diarsip: 0, dikembalikan: 0, masa_tenggang: 0, lengkap: 0 };
+        const total = stats.total || 0;
+        const diarsip = stats.diarsip || 0;
+        const dikembalikan = stats.dikembalikan || 0;
+        const masaTenggang = stats.masa_tenggang || 0;
 
         document.getElementById('statTotalVisits').textContent = total;
-        document.getElementById('statAnalyzed').textContent = diarsip > 0 ? diarsip + '+' : diarsip;
-        document.getElementById('statPending').textContent = dikembalikan > 0 ? dikembalikan + '+' : dikembalikan;
-        document.getElementById('statReview').textContent = masaTenggang > 0 ? masaTenggang + '+' : masaTenggang;
+        document.getElementById('statAnalyzed').textContent = diarsip;
+        document.getElementById('statPending').textContent = dikembalikan;
+        document.getElementById('statReview').textContent = masaTenggang;
 
         // Render table
         renderRealTable(results);
@@ -1230,5 +1271,11 @@ function setTheme(theme) {
 
         // Add active class animation if needed
         themeToggle.classList.toggle('is-dark', theme === 'dark');
+    }
+
+    // Re-render KLPCM charts if the view is currently active so colors update immediately
+    const klpcmView = document.getElementById('view-laporan-klpcm');
+    if (klpcmView && klpcmView.classList.contains('active') && typeof initLaporanKLPCM === 'function') {
+        initLaporanKLPCM();
     }
 }

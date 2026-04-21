@@ -70,6 +70,11 @@
     --primary-hover: #0094CC;
     --primary-light: #002B3E;
 
+    --success-light: #064E3B;
+    --warning-light: #78350F;
+    --danger-light: #7F1D1D;
+    --info-light: #1E3A8A;
+
     --bg-app: #0F172A;
     --bg-surface: #1E293B;
     --bg-surface-hover: #334155;
@@ -83,6 +88,36 @@
     --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
     --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.5);
     --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.5);
+}
+
+[data-theme="dark"] .brand-logo {
+    background-color: #ffffff;
+    border-radius: 8px;
+    padding: 6px;
+    margin: 6px 0;
+}
+
+[data-theme="dark"] .topbar {
+    background-color: var(--bg-surface);
+    border-bottom-color: var(--border-color);
+    color: var(--text-dark);
+}
+
+[data-theme="dark"] .topbar .icon-btn {
+    color: var(--text-body);
+}
+
+[data-theme="dark"] .topbar .icon-btn:hover {
+    background-color: var(--bg-surface-hover);
+    color: var(--text-dark);
+}
+
+[data-theme="dark"] .topbar .user-name {
+    color: var(--text-dark);
+}
+
+[data-theme="dark"] .topbar .user-role {
+    color: var(--text-muted);
 }
 
 /* ==========================================================================
@@ -1186,7 +1221,8 @@ font-size: 11px;
     box-shadow: 0 0 0 3px var(--primary-light);
 }
 
-select.form-control {
+select.form-control,
+.form-select {
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
@@ -1194,20 +1230,35 @@ select.form-control {
     background-repeat: no-repeat;
     background-position: right 0.875rem center;
     background-size: 1.125rem;
-    padding-right: 2.5rem;
+    padding: 0.625rem 2.5rem 0.625rem 0.875rem;
     cursor: pointer;
     background-color: var(--bg-surface);
+    color: var(--text-dark);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    line-height: 1.5;
 }
 
-select.form-control:hover {
+select.form-control:hover,
+.form-select:hover {
     border-color: var(--primary);
-    background-color: var(--bg-app);
+    background-color: var(--bg-surface-hover);
 }
 
-select.form-control:focus {
+select.form-control:focus,
+.form-select:focus {
     border-color: var(--primary);
     background-color: var(--bg-surface);
     box-shadow: 0 0 0 3px var(--primary-light);
+    outline: none;
+}
+
+.form-select-sm {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    padding-left: 0.5rem;
+    font-size: 0.75rem;
 }
 
 textarea.form-control {

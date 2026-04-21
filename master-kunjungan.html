@@ -6,9 +6,9 @@
         overflow: hidden;
         position: relative;
         width: 100%;
-        background: #fff;
+        background: var(--bg-surface);
         border-radius: 8px;
-        box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        box-shadow: var(--shadow-sm);
         margin-top: 1rem;
     }
 
@@ -163,14 +163,14 @@
     th.col-checklist.compact-cell[title*="WAKTU"],
     th.col-checklist.compact-cell[title*="NAMA"],
     th.col-checklist.compact-cell[title*="TTD"] {
-        background-color: #e0f2ff;
+        background-color: var(--info-light);
     }
 
     th.col-checklist.compact-cell[title*="TERBACA"],
     th.col-checklist.compact-cell[title*="SINGKATAN"],
     th.col-checklist.compact-cell[title*="KOREKSI"],
     th.col-checklist.compact-cell[title*="BAGIAN"] {
-        background-color: #f0fdf4;
+        background-color: var(--success-light);
     }
 
     /* ========================================================

@@ -2871,6 +2871,10 @@ function goToStep1() {
         const labels     = data.map(d => d.name);
         const incomplete = data.map(d => parseInt(d.incomplete));
         const complete   = data.map(d => Math.max(0, parseInt(d.total) - parseInt(d.incomplete)));
+        
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const textColor = isDark ? '#94a3b8' : '#475569';
+        const gridColor = isDark ? '#334155' : '#f1f5f9';
 
         window._klpcmCharts[canvasId] = new Chart(canvas, {
             type: 'bar',
@@ -2903,6 +2907,7 @@ function goToStep1() {
                         position: 'top',
                         align: 'end',
                         labels: {
+                            color: isDark ? '#cbd5e1' : '#475569',
                             font: { size: 13, weight: '600' },
                             boxWidth: 14,
                             boxHeight: 14,
@@ -2932,13 +2937,13 @@ function goToStep1() {
                     x: {
                         stacked: true,
                         grid: { display: false },
-                        ticks: { font: { size: 13 }, color: '#475569' }
+                        ticks: { font: { size: 13 }, color: textColor }
                     },
                     y: {
                         stacked: true,
                         beginAtZero: true,
-                        grid: { color: '#f1f5f9' },
-                        ticks: { font: { size: 13 }, color: '#475569' }
+                        grid: { color: gridColor },
+                        ticks: { font: { size: 13 }, color: textColor }
                     }
                 }
             }

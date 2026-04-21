@@ -81,8 +81,8 @@
         </div>
         <!-- Table -->
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+            <table class="data-table">
+                <thead>
                     <tr>
                         <th class="text-center" style="width:50px;">NO</th>
                         <th class="text-center">NAMA UNIT / BAGIAN</th>
@@ -125,8 +125,8 @@
             </select>
         </div>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+            <table class="data-table">
+                <thead>
                     <tr>
                         <th class="text-center" style="width:50px;">NO</th>
                         <th class="text-center">NAMA DOKTER</th>
@@ -154,8 +154,8 @@
             <canvas id="chartKSM" height="110"></canvas>
         </div>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+            <table class="data-table">
+                <thead>
                     <tr>
                         <th class="text-center" style="width:50px;">NO</th>
                         <th class="text-center">SPESIALISASI / KSM</th>
@@ -264,6 +264,11 @@
         border-bottom-color: #0ea5e9;
     }
 
+    [data-theme="dark"] .klpcm-tab:hover {
+        background: var(--bg-surface-hover);
+        color: var(--text-dark);
+    }
+
     /* ---- Badge Count ---- */
     .klpcm-badge-count {
         background: #eff6ff;
@@ -275,28 +280,13 @@
         font-weight: 700;
     }
 
-    /* ---- Table ---- */
-    .klpcm-panel .table thead th {
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        font-weight: 700;
-        color: #64748b;
-        padding: 0.85rem 0.75rem;
-        border: none;
-    }
-
-    .klpcm-panel .table tbody td {
-        padding: 0.85rem 0.75rem;
-        font-size: 13px;
-        border-color: #f1f5f9;
-    }
-
     /* ---- Chart Area ---- */
     .chart-zone {
-        background: #fafbfc;
-        border-bottom: 1px solid #f1f5f9;
+        background: var(--bg-surface);
+        border-bottom: 1px solid var(--border-color);
     }
+    
+    /* Remove old custom table styles since we use data-table */
 
     /* ---- Print ---- */
     @media print {

@@ -52,13 +52,30 @@ try {
             $limit = isset($_GET['limit']) ? max(1, intval($_GET['limit'])) : 10;
             $offset = ($page - 1) * $limit;
             
+            $search = $_GET['search'] ?? null;
+            $status = $_GET['status'] ?? null;
+            
             // Generate Count Query for Pagination
-            $countQuery = "SELECT COUNT(*) FROM kunjungan_rm k WHERE 1=1";
+            $countQuery = "SELECT COUNT(*) FROM kunjungan_rm k LEFT JOIN pasien p ON k.pasien_id = p.id WHERE 1=1";
             $countParams = [];
             if ($startDate && $endDate) {
                 $countQuery .= " AND DATE(k.created_at) BETWEEN ? AND ?";
                 $countParams[] = $startDate;
                 $countParams[] = $endDate;
+            }
+            if ($search) {
+                $countQuery .= " AND (p.name LIKE ? OR k.id LIKE ?)";
+                $countParams[] = "%$search%";
+                $countParams[] = "%$search%";
+            }
+            if ($status === 'Diarsip') {
+                $countQuery .= " AND k.status_kunjungan = 'Diarsip'";
+            } elseif ($status === 'Dikembalikan') {
+                $countQuery .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) >= DATE_SUB(CURDATE(), INTERVAL 1 MONTH)";
+            } elseif ($status === 'Review') {
+                $countQuery .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) < DATE_SUB(CURDATE(), INTERVAL 1 MONTH)";
+            } elseif ($status === 'Lengkap') {
+                $countQuery .= " AND k.status_kunjungan != 'Diarsip' AND NOT EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada'))";
             }
             $stmtCount = $db->prepare($countQuery);
             $stmtCount->execute($countParams);
@@ -83,8 +100,49 @@ try {
                 $params[] = $startDate;
                 $params[] = $endDate;
             }
+            if ($search) {
+                $query .= " AND (p.name LIKE ? OR k.id LIKE ?)";
+                $params[] = "%$search%";
+                $params[] = "%$search%";
+            }
+            if ($status === 'Diarsip') {
+                $query .= " AND k.status_kunjungan = 'Diarsip'";
+            } elseif ($status === 'Dikembalikan') {
+                $query .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) >= DATE_SUB(CURDATE(), INTERVAL 1 MONTH)";
+            } elseif ($status === 'Review') {
+                $query .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) < DATE_SUB(CURDATE(), INTERVAL 1 MONTH)";
+            } elseif ($status === 'Lengkap') {
+                $query .= " AND k.status_kunjungan != 'Diarsip' AND NOT EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada'))";
+            }
             
-            $query .= " ORDER BY k.created_at DESC LIMIT ? OFFSET ?";
+            $sortBy = $_GET['sortBy'] ?? 'priority';
+            $sortOrder = strtoupper($_GET['sortOrder'] ?? 'ASC');
+            if (!in_array($sortOrder, ['ASC', 'DESC'])) $sortOrder = 'ASC';
+            
+            // Priority: Masa Tenggang (1) > Dikembalikan (2) > Lengkap (3) > Diarsip (4)
+            $priorityExpr = "
+                CASE 
+                    WHEN k.status_kunjungan = 'Diarsip' THEN 4
+                    WHEN NOT EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) THEN 3
+                    WHEN DATE(k.created_at) < DATE_SUB(CURDATE(), INTERVAL 1 MONTH) THEN 1
+                    ELSE 2
+                END
+            ";
+            
+            $validSortColumns = [
+                'created_at' => 'k.created_at',
+                'nama_pasien' => 'p.name',
+                'tgl_keluar' => 'k.tgl_keluar',
+                'status' => 'k.status_kunjungan',
+                'priority' => "$priorityExpr $sortOrder, k.created_at ASC"
+            ];
+            
+            if ($sortBy === 'priority') {
+                $query .= " ORDER BY " . $validSortColumns['priority'] . " LIMIT ? OFFSET ?";
+            } else {
+                $sortCol = $validSortColumns[$sortBy] ?? 'k.created_at';
+                $query .= " ORDER BY $sortCol $sortOrder LIMIT ? OFFSET ?";
+            }
             $params[] = $limit;
             $params[] = $offset;
             
@@ -122,8 +180,30 @@ try {
                 $row['dokumen_detail'] = $stmtDetail->fetchAll(PDO::FETCH_ASSOC);
             }
             
+            // Fetch Global Stats for the specified period
+            $statsQuery = "
+                SELECT 
+                    COUNT(*) as total,
+                    SUM(CASE WHEN k.status_kunjungan = 'Diarsip' THEN 1 ELSE 0 END) as diarsip,
+                    SUM(CASE WHEN k.status_kunjungan != 'Diarsip' AND NOT EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) THEN 1 ELSE 0 END) as lengkap,
+                    SUM(CASE WHEN k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) >= DATE_SUB(CURDATE(), INTERVAL 1 MONTH) THEN 1 ELSE 0 END) as dikembalikan,
+                    SUM(CASE WHEN k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) < DATE_SUB(CURDATE(), INTERVAL 1 MONTH) THEN 1 ELSE 0 END) as masa_tenggang
+                FROM kunjungan_rm k
+                WHERE 1=1
+            ";
+            $statsParams = [];
+            if ($startDate && $endDate) {
+                $statsQuery .= " AND DATE(k.created_at) BETWEEN ? AND ?";
+                $statsParams[] = $startDate;
+                $statsParams[] = $endDate;
+            }
+            $stmtStats = $db->prepare($statsQuery);
+            $stmtStats->execute($statsParams);
+            $periodStats = $stmtStats->fetch(PDO::FETCH_ASSOC);
+
             echo json_encode([
                 'data' => $results,
+                'stats' => $periodStats,
                 'pagination' => [
                     'total' => $totalCount,
                     'page' => $page,
