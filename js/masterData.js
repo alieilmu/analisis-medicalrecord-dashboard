@@ -2809,6 +2809,7 @@ function goToStep1() {
             if (result.status !== 'success') throw new Error(result.message);
 
             const { summary, unit, dokter, ksm } = result.data;
+            window._klpcmDataRaw = result.data; // Store full raw data for export
             window._klpcmDokterRaw = dokter; // Store raw data for KSM filtering
 
             // Populate KSM Filter for Dokter tab
@@ -3015,4 +3016,111 @@ function goToStep1() {
         }
 
         renderKLPCMTable(tbodyDokter, filteredData, 'countDokter', 'Dokter', 'chartDokter');
+    };
+
+    // ── Export to Excel ───────────────────────────────────────────────────
+    window.exportKLPCMToExcel = function() {
+        if (!window._klpcmDataRaw || typeof XLSX === 'undefined') {
+            Swal.fire('Info', 'Data belum siap atau library tidak termuat.', 'info');
+            return;
+        }
+
+        const dataRaw = window._klpcmDataRaw;
+        const monthSelect = document.getElementById('filterKlpcmMonth');
+        const yearSelect = document.getElementById('filterKlpcmYear');
+        const monthName = monthSelect && monthSelect.options[monthSelect.selectedIndex] ? monthSelect.options[monthSelect.selectedIndex].text : '';
+        const yearStr = yearSelect ? yearSelect.value : '';
+        const filename = `Laporan_KLPCM_${monthName}_${yearStr}.xlsx`;
+
+        // Helper to format data for Excel
+        const formatData = (dataArray, nameLabel) => {
+            return dataArray.map((d, index) => {
+                const total = parseInt(d.total) || 0;
+                const incomplete = parseInt(d.incomplete) || 0;
+                const complete = Math.max(0, total - incomplete);
+                const pct = total > 0 ? ((complete / total) * 100).toFixed(1) : 0;
+                
+                return {
+                    'No': index + 1,
+                    [nameLabel]: d.name,
+                    'Total Keseluruhan': total,
+                    'Di Lengkapi': complete,
+                    'Tidak Lengkap': incomplete,
+                    'Persentase Pengerjaan (%)': parseFloat(pct)
+                };
+            });
+        };
+
+        const wb = XLSX.utils.book_new();
+
+        // 1. Unit Penunjang Sheet
+        if (dataRaw.unit && dataRaw.unit.length > 0) {
+            const wsUnit = XLSX.utils.json_to_sheet(formatData(dataRaw.unit, 'Nama Unit / Bagian'));
+            XLSX.utils.book_append_sheet(wb, wsUnit, "Unit Penunjang");
+        }
+
+        // 2. Dokter Sheet (We should use filteredData if a filter is active, otherwise raw)
+        const filterKsm = document.getElementById('filterKsmDokter');
+        let dokterData = [...(dataRaw.dokter || [])]; // Clone to avoid modifying raw data
+        
+        // Always sort by KSM first, then by Name
+        dokterData.sort((a, b) => {
+            const ksmA = (a.ksm || '').toUpperCase();
+            const ksmB = (b.ksm || '').toUpperCase();
+            if (ksmA < ksmB) return -1;
+            if (ksmA > ksmB) return 1;
+            
+            const nameA = (a.name || '').toUpperCase();
+            const nameB = (b.name || '').toUpperCase();
+            if (nameA < nameB) return -1;
+            if (nameA > nameB) return 1;
+            return 0;
+        });
+
+        if (filterKsm && filterKsm.value) {
+            dokterData = dokterData.filter(d => d.ksm === filterKsm.value);
+        }
+
+        if (dokterData.length > 0) {
+            // Specialized format for Dokter to include KSM column
+            const formattedDokter = dokterData.map((d, index) => {
+                const total = parseInt(d.total) || 0;
+                const incomplete = parseInt(d.incomplete) || 0;
+                const complete = Math.max(0, total - incomplete);
+                const pct = total > 0 ? ((complete / total) * 100).toFixed(1) : 0;
+                
+                return {
+                    'No': index + 1,
+                    'Nama KSM': d.ksm || '-',
+                    'Nama Dokter': d.name,
+                    'Total Keseluruhan': total,
+                    'Di Lengkapi': complete,
+                    'Tidak Lengkap': incomplete,
+                    'Persentase Pengerjaan (%)': parseFloat(pct)
+                };
+            });
+            const wsDokter = XLSX.utils.json_to_sheet(formattedDokter);
+            XLSX.utils.book_append_sheet(wb, wsDokter, "Per Dokter");
+        }
+
+        // 3. KSM Sheet
+        if (dataRaw.ksm && dataRaw.ksm.length > 0) {
+            const wsKsm = XLSX.utils.json_to_sheet(formatData(dataRaw.ksm, 'Spesialisasi / KSM'));
+            XLSX.utils.book_append_sheet(wb, wsKsm, "KSM");
+        }
+
+        // Add a Summary Sheet
+        if (dataRaw.summary) {
+            const summaryData = [{
+                'Periode': `${monthName} ${yearStr}`,
+                'Total Dokumen Tersedia': dataRaw.summary.total_docs || 0,
+                'Total Tidak Lengkap': dataRaw.summary.total_incomplete || 0,
+                'Rata-rata Ketidaklengkapan (%)': dataRaw.summary.total_docs > 0 ? ((parseInt(dataRaw.summary.total_incomplete) / parseInt(dataRaw.summary.total_docs)) * 100).toFixed(1) : 0
+            }];
+            const wsSummary = XLSX.utils.json_to_sheet(summaryData);
+            XLSX.utils.book_append_sheet(wb, wsSummary, "Summary");
+        }
+
+        // Download file
+        XLSX.writeFile(wb, filename);
     };

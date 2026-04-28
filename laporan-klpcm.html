@@ -29,9 +29,14 @@
             <option value="12">Desember</option>
         </select>
     </div>
-    <button class="btn btn-primary" onclick="window.print()" style="white-space: nowrap;">
-        <i class="ph ph-printer"></i> Cetak
-    </button>
+    <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-success" onclick="exportKLPCMToExcel()" style="white-space: nowrap;">
+            <i class="ph ph-file-xls"></i> Export Excel
+        </button>
+        <button class="btn btn-primary" onclick="window.print()" style="white-space: nowrap;">
+            <i class="ph ph-printer"></i> Cetak
+        </button>
+    </div>
 </div>
 
 <!-- Summary Quick Stats -->
