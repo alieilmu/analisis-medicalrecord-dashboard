@@ -1,0 +1,64 @@
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Laporan DMR</h1>
+        <p class="page-subtitle">Daftar dokumen rekam medis dengan status DMR (>30 hari belum dilengkapi/diarsip).</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 1rem;">
+        <div class="date-filter-range"
+            style="display: flex; align-items: center; gap: 0.5rem; background: var(--bg-card); padding: 0.5rem 1rem; border-radius: 12px; border: 1px solid var(--border-color);">
+            <i class="ph ph-calendar-blank text-primary"></i>
+            <input type="date" id="dmrStartDate" class="form-control-plain"
+                style="border:none; background:transparent; padding:0; outline:none; font-family:inherit; color:var(--text-dark);">
+            <span>s/d</span>
+            <input type="date" id="dmrEndDate" class="form-control-plain"
+                style="border:none; background:transparent; padding:0; outline:none; font-family:inherit; color:var(--text-dark);">
+        </div>
+        <button class="btn btn-primary" style="padding: 0.5rem 1rem; border-radius: 12px;" onclick="exportKunjunganToExcel('Laporan_DMR')">
+            <i class="ph ph-export"></i> Ekspor
+        </button>
+    </div>
+</div>
+
+<div class="dashboard-grid" style="grid-template-columns: 1fr; margin-bottom: 2rem;">
+    <div class="card p-4">
+        <div class="d-flex" style="justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3 class="card-title m-0">Daftar Dokumen DMR</h3>
+            <div class="d-flex" style="gap: 1rem; align-items: center;">
+                <div class="search-box" style="position: relative;">
+                    <i class="ph ph-magnifying-glass"
+                        style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                    <input type="text" id="dmrSearch" class="form-control" placeholder="Cari Pasien/RM..."
+                        style="padding-left: 2.5rem; border-radius: 99px; min-width: 250px;">
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th class="sortable" data-sort="tgl_keluar" style="cursor:pointer;">Tgl Keluar
+                            <i class="ph ph-arrows-down-up ms-1 text-muted sort-icon"></i>
+                        </th>
+                        <th class="sortable" data-sort="nama_pasien" style="cursor:pointer;">Nama Pasien
+                            <i class="ph ph-arrows-down-up ms-1 text-muted sort-icon"></i>
+                        </th>
+                        <th class="sortable" data-sort="created_at" style="cursor:pointer;">Tgl Analisis
+                            <i class="ph ph-arrows-down-up ms-1 text-muted sort-icon"></i>
+                        </th>
+                        <th class="sortable" data-sort="status" style="cursor:pointer;">Status <i
+                                class="ph ph-arrows-down-up ms-1 text-muted sort-icon"></i></th>
+                        <th>Tersangka</th>
+                        <th>Petugas</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="dmrTableBody">
+                    <!-- Populated by app.js -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div id="dmrPagination" class="pagination-container mt-3"></div>
+    </div>
+</div>

@@ -13,6 +13,8 @@ window.dokumenOptionsMemory = "";
 
 document.addEventListener('DOMContentLoaded', () => {
     initDashboard();
+    setupNavigation();
+    initTheme();
 });
 
 window.fetchData = async function (endpoint, useCache = false) {
@@ -50,6 +52,7 @@ window.fetchData = async function (endpoint, useCache = false) {
 }
 
 window.initDashboard = function () {
+    if (typeof renderDashboardCharts === 'function') renderDashboardCharts();
     // 1. Set default dates (Current month)
     const now = new Date();
     const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
@@ -167,11 +170,14 @@ window.updateDashboardData = async function () {
         const sortBy = window.currentSortBy || 'created_at';
         const sortOrder = window.currentSortOrder || 'DESC';
         
-        const url = `kunjungan.php?startDate=${startInput.value}&endDate=${endInput.value}&page=${page}&limit=${limit}&search=${search}&status=${status}&sortBy=${sortBy}&sortOrder=${sortOrder}`;
+        const url = `kunjungan.php?startDate=${startInput.value}&endDate=${endInput.value}&page=${page}&limit=${limit}&search=${search}&status=${status}&sortBy=${sortBy}&sortOrder=${sortOrder}&exclude_dmr=1`;
 
         const response = await fetchData(url);
         const results = response.data || [];
         const pagination = response.pagination || { total: 0, page: 1, totalPages: 1 };
+        
+        window._rawKunjunganData = window._rawKunjunganData || {};
+        window._rawKunjunganData['Resume_Analisis'] = results;
 
         // Use the global stats from the API response
         const stats = response.stats || { total: 0, diarsip: 0, dikembalikan: 0, masa_tenggang: 0, lengkap: 0 };
@@ -186,25 +192,85 @@ window.updateDashboardData = async function () {
         document.getElementById('statReview').textContent = masaTenggang;
 
         // Render table
-        renderRealTable(results);
+        renderRealTable(results, 'patientTableBody');
 
         // Render server-side pagination UI if table container exists
-        renderKunjunganPagination(pagination);
+        renderKunjunganPagination(pagination, 'kunjunganPagination', 'updateDashboardData');
     } catch (err) {
         console.error('Dashboard refresh failed:', err);
     }
 }
 
-function renderKunjunganPagination(pagination) {
-    let container = document.getElementById('kunjunganPagination');
+window.initLaporanDMR = async function() {
+    const startInput = document.getElementById('dmrStartDate');
+    const endInput = document.getElementById('dmrEndDate');
+    
+    if (startInput && endInput && (!startInput.value || !endInput.value)) {
+        const today = new Date();
+        const thirtyDaysAgo = new Date(today);
+        thirtyDaysAgo.setDate(today.getDate() - 30);
+        endInput.value = thirtyDaysAgo.toISOString().split('T')[0];
+        const threeMonthsAgo = new Date(thirtyDaysAgo);
+        threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 2);
+        startInput.value = threeMonthsAgo.toISOString().split('T')[0];
+    }
+    
+    if (startInput && endInput) {
+        startInput.addEventListener('change', () => { window.currentKunjunganPage = 1; updateDmrData(); });
+        endInput.addEventListener('change', () => { window.currentKunjunganPage = 1; updateDmrData(); });
+    }
+    
+    const searchInput = document.getElementById('dmrSearch');
+    if (searchInput) {
+        searchInput.addEventListener('input', debounce(() => {
+            window.currentKunjunganPage = 1;
+            updateDmrData();
+        }, 300));
+    }
+    
+    updateDmrData();
+};
+
+window.updateDmrData = async function() {
+    const startInput = document.getElementById('dmrStartDate');
+    const endInput = document.getElementById('dmrEndDate');
+    if (!startInput || !endInput) return;
+    
+    try {
+        const page = window.currentKunjunganPage || 1;
+        const limit = 10;
+        const searchInput = document.getElementById('dmrSearch');
+        const search = searchInput ? encodeURIComponent(searchInput.value) : '';
+        const sortBy = window.currentSortBy || 'created_at';
+        const sortOrder = window.currentSortOrder || 'DESC';
+        
+        const url = `kunjungan.php?startDate=${startInput.value}&endDate=${endInput.value}&page=${page}&limit=${limit}&search=${search}&status=DMR&sortBy=${sortBy}&sortOrder=${sortOrder}`;
+
+        const response = await fetchData(url);
+        const results = response.data || [];
+        const pagination = response.pagination || { total: 0, page: 1, totalPages: 1 };
+        
+        window._rawKunjunganData = window._rawKunjunganData || {};
+        window._rawKunjunganData['Laporan_DMR'] = results;
+        
+        renderRealTable(results, 'dmrTableBody');
+        renderKunjunganPagination(pagination, 'dmrPagination', 'updateDmrData');
+    } catch (err) {
+        console.error('DMR refresh failed:', err);
+    }
+};
+
+function renderKunjunganPagination(pagination, containerId = 'kunjunganPagination', updateFnName = 'updateDashboardData') {
+    let container = document.getElementById(containerId);
     if (!container) {
-        // Create it if it doesn't exist, place it after the patientTableBody's parent table
-        const tbody = document.getElementById('patientTableBody');
+        // Create it if it doesn't exist, place it after the table body's parent table
+        const tbodyId = containerId === 'dmrPagination' ? 'dmrTableBody' : 'patientTableBody';
+        const tbody = document.getElementById(tbodyId);
         if (tbody) {
             const tableContainer = tbody.closest('.table-container');
             if (tableContainer) {
                 container = document.createElement('div');
-                container.id = 'kunjunganPagination';
+                container.id = containerId;
                 container.className = 'pagination-container mt-3';
                 tableContainer.parentNode.insertBefore(container, tableContainer.nextSibling);
             }
@@ -221,10 +287,10 @@ function renderKunjunganPagination(pagination) {
         <div class="pagination d-flex" style="justify-content: space-between; align-items: center; font-size: 0.875rem;">
             <span>Halaman ${pagination.page} dari ${pagination.totalPages} (Total data: ${pagination.total})</span>
             <div class="page-controls" style="display:flex; gap: 0.5rem;">
-                <button class="btn btn-outline btn-sm" ${pagination.page === 1 ? 'disabled' : ''} onclick="window.currentKunjunganPage = ${pagination.page - 1}; updateDashboardData();">
+                <button class="btn btn-outline btn-sm" ${pagination.page === 1 ? 'disabled' : ''} onclick="window.currentKunjunganPage = ${pagination.page - 1}; ${updateFnName}();">
                     <i class="ph ph-caret-left"></i> Sebelumnya
                 </button>
-                <button class="btn btn-outline btn-sm" ${pagination.page === pagination.totalPages ? 'disabled' : ''} onclick="window.currentKunjunganPage = ${pagination.page + 1}; updateDashboardData();">
+                <button class="btn btn-outline btn-sm" ${pagination.page === pagination.totalPages ? 'disabled' : ''} onclick="window.currentKunjunganPage = ${pagination.page + 1}; ${updateFnName}();">
                     Berikutnya <i class="ph ph-caret-right"></i>
                 </button>
             </div>
@@ -232,6 +298,78 @@ function renderKunjunganPagination(pagination) {
     `;
     container.innerHTML = html;
 }
+
+window.exportKunjunganToExcel = function(pageId) {
+    const rawData = window._rawKunjunganData && window._rawKunjunganData[pageId];
+    if (!rawData || rawData.length === 0) {
+        alert('Tidak ada data untuk diekspor!');
+        return;
+    }
+
+    if (typeof XLSX === 'undefined') {
+        alert('Library Export Excel (SheetJS) belum dimuat.');
+        return;
+    }
+
+    const excelRows = [];
+    
+    rawData.forEach((visit, index) => {
+        const no = index + 1;
+        const tglKeluar = visit.tgl_keluar ? new Date(visit.tgl_keluar).toLocaleDateString('id-ID') : '-';
+        const namaPasien = visit.pasien_name || 'Pasien Anonim';
+        const rm = visit.pasien_id_real || visit.pasien_id || '-';
+        const ruangan = visit.ruangan_name || '-';
+        const dpjp = visit.dpjp_name || '-';
+        const tglAnalisis = visit.created_at ? new Date(visit.created_at).toLocaleDateString('id-ID') : '-';
+        const statusKunjungan = visit.status_kunjungan;
+        
+        const details = visit.dokumen_detail || [];
+        
+        if (details.length === 0) {
+            excelRows.push({
+                'No': no,
+                'Tgl Keluar': tglKeluar,
+                'Nama Pasien': namaPasien,
+                'No. RM': rm,
+                'Ruangan': ruangan,
+                'DPJP': dpjp,
+                'Tgl Analisis': tglAnalisis,
+                'Status Kunjungan': statusKunjungan,
+                'Nama Dokumen': '-',
+                'Status Dokumen': '-',
+                'Tersangka (Petugas)': '-'
+            });
+        } else {
+            details.forEach(doc => {
+                excelRows.push({
+                    'No': no,
+                    'Tgl Keluar': tglKeluar,
+                    'Nama Pasien': namaPasien,
+                    'No. RM': rm,
+                    'Ruangan': ruangan,
+                    'DPJP': dpjp,
+                    'Tgl Analisis': tglAnalisis,
+                    'Status Kunjungan': statusKunjungan,
+                    'Nama Dokumen': doc.dokumen_name || doc.dokumen_id,
+                    'Status Dokumen': doc.status_kelengkapan || '-',
+                    'Tersangka (Petugas)': doc.pengisi_tersangka || '-'
+                });
+            });
+        }
+    });
+
+    const ws = XLSX.utils.json_to_sheet(excelRows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Data Analisis");
+
+    const cols = Object.keys(excelRows[0] || {}).map(k => ({ wch: Math.max(k.length, 15) }));
+    ws['!cols'] = cols;
+
+    const dateStr = new Date().toISOString().split('T')[0];
+    const filename = `Export_${pageId}_${dateStr}.xlsx`;
+
+    XLSX.writeFile(wb, filename);
+};
 
 function setupNavigation() {
     const navLinks = document.querySelectorAll('.sidebar-nav .nav-link[data-target]');
@@ -319,7 +457,9 @@ async function triggerViewInitializer(targetId) {
         'view-master-dokter': typeof initMasterDokter === 'function' ? initMasterDokter : null,
         'view-master-kunjungan': typeof initMasterKunjungan === 'function' ? initMasterKunjungan : null,
         'view-resume-analisis': typeof updateDashboardData === 'function' ? updateDashboardData : null,
-        'view-laporan-klpcm': typeof initLaporanKLPCM === 'function' ? initLaporanKLPCM : null
+        'view-laporan-klpcm': typeof initLaporanKLPCM === 'function' ? initLaporanKLPCM : null,
+        'view-laporan-dmr': typeof initLaporanDMR === 'function' ? initLaporanDMR : null,
+        'view-dashboard': typeof renderDashboardCharts === 'function' ? renderDashboardCharts : null
     };
 
     const initializer = viewInitializers[targetId];
@@ -358,8 +498,8 @@ function getRiskBadge(risk) {
     }
 }
 
-function renderRealTable(data) {
-    const tbody = document.getElementById('patientTableBody');
+function renderRealTable(data, tbodyId = 'patientTableBody') {
+    const tbody = document.getElementById(tbodyId);
     if (!tbody) return;
     tbody.innerHTML = '';
 
@@ -386,12 +526,23 @@ function renderRealTable(data) {
 
         // Global Status
         let globalStatus = 'Lengkap';
+        const tglAnalisisObj = new Date(item.created_at);
+        const tglKeluarObj = item.tgl_keluar ? new Date(item.tgl_keluar) : new Date();
+        const thirtyDaysAgo = new Date(); thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        const twentyFiveDaysAgo = new Date(); twentyFiveDaysAgo.setDate(twentyFiveDaysAgo.getDate() - 25);
+
         if (item.status_kunjungan === 'Diarsip') {
             globalStatus = 'Diarsip';
         } else {
             const adaPR = details.some(d => d.status_kelengkapan === 'Belum Lengkap' || d.status_kelengkapan === 'Tidak Ada');
             if (adaPR) {
-                globalStatus = 'Dikembalikan';
+                if (tglAnalisisObj < thirtyDaysAgo) {
+                    globalStatus = 'DMR';
+                } else if (tglKeluarObj < twentyFiveDaysAgo) {
+                    globalStatus = 'Masa Tenggang';
+                } else {
+                    globalStatus = 'Dikembalikan';
+                }
             }
         }
 
@@ -399,8 +550,12 @@ function renderRealTable(data) {
         let statusBadge = '';
         if (globalStatus === 'Diarsip') {
             statusBadge = '<span class="badge" style="background-color: var(--gray-200); color: var(--gray-700);"><i class="ph-fill ph-archive"></i> Diarsip</span>';
+        } else if (globalStatus === 'DMR') {
+            statusBadge = '<span class="badge" style="background-color: #4c1d95; color: #fff;"><i class="ph-fill ph-warning-octagon"></i> DMR</span>';
+        } else if (globalStatus === 'Masa Tenggang') {
+            statusBadge = '<span class="badge badge-danger"><i class="ph-fill ph-clock-countdown"></i> Masa Tenggang</span>';
         } else if (globalStatus === 'Dikembalikan') {
-            statusBadge = '<span class="badge badge-danger"><i class="ph-fill ph-warning-circle"></i> Dikembalikan</span>';
+            statusBadge = '<span class="badge" style="background-color: #fef08a; color: #854d0e;"><i class="ph-fill ph-warning-circle"></i> Dikembalikan</span>';
         } else {
             statusBadge = '<span class="badge badge-success"><i class="ph-fill ph-check-circle"></i> Lengkap</span>';
         }
@@ -432,8 +587,9 @@ function renderRealTable(data) {
             const isPR = tersangkaMap[name];
             let bgColor = '#D1FAE5'; let textColor = '#10B981'; // Hijau
             if (isPR) {
-                const isLate = tglAnalisis < oneMonthAgo;
-                if (isLate) {
+                if (globalStatus === 'DMR') {
+                    bgColor = '#EDE9FE'; textColor = '#6D28D9'; // Ungu
+                } else if (globalStatus === 'Masa Tenggang') {
                     bgColor = '#FEE2E2'; textColor = '#EF4444'; // Merah
                 } else {
                     bgColor = '#FEF3C7'; textColor = '#F59E0B'; // Kuning
@@ -470,14 +626,14 @@ function renderRealTable(data) {
         }
 
         tr.innerHTML = `
-            <td class="text-sm">${tglAnalisisStr}</td>
+            <td class="text-sm">${tglKeluarStr}</td>
             <td>
                 <div style="display:flex; flex-direction:column; gap:2px;">
                     <span class="font-semibold" style="color:var(--text-dark);">${item.pasien_name || 'Pasien Anonim'}</span>
                     <small style="color:var(--text-muted); font-size:0.75rem;">${item.pasien_id_real || item.pasien_id}</small>
                 </div>
             </td>
-            <td class="text-sm">${tglKeluarStr}</td>
+            <td class="text-sm">${tglAnalisisStr}</td>
             <td>${statusBadge}</td>
             <td><div style="display:flex; flex-wrap:wrap; gap:4px; max-width: 200px;">${bubblesHtml || '<span class="text-muted">-</span>'}</div></td>
             <td class="text-sm">${item.petugas_rm || '-'}</td>
@@ -1279,3 +1435,115 @@ function setTheme(theme) {
         initLaporanKLPCM();
     }
 }
+
+window.renderDashboardCharts = function() {
+    // 1. Render Table 1: Indikator Review
+    const tbodyIndikator = document.getElementById('tbodyIndikator');
+    if (!tbodyIndikator) return; // Not on dashboard
+
+    const indikatorData = [
+        { name: 'Resume Medis', values: [89, 93, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100], avg: 99 },
+        { name: 'Informed Consent', values: [52, 53, 65, 60, 71, 66, 68, 61, 60, 63, 57, 76], avg: 63 },
+        { name: 'Asesmen Awal Medis', values: [49, 49, 79, 75, 73, 77, 82, 69, 63, 69, 63, 64], avg: 68 },
+        { name: 'Laporan Anastesi', values: [100, 100, 100, 98, 99, 100, 100, 100, 99, 100, 100, 100], avg: 100 },
+        { name: 'Laporan Operasi', values: [93, 97, 94, 96, 94, 97, 95, 96, 98, 99, 92, 95], avg: 96 }
+    ];
+
+    let html1 = '';
+    indikatorData.forEach(row => {
+        html1 += `<tr><td>${row.name}</td>`;
+        row.values.forEach(v => {
+            const cls = v === 100 ? 'text-green-data' : 'text-red-data';
+            html1 += `<td class="${cls}">${v}%</td>`;
+        });
+        const avgCls = row.avg === 100 ? 'text-green-data' : 'text-red-data';
+        html1 += `<td class="${avgCls}">${row.avg}%</td></tr>`;
+    });
+    tbodyIndikator.innerHTML = html1;
+
+    // 2. Setup Charts Default
+    if (typeof Chart === 'undefined') return;
+    
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    const commonOptions = {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: { enabled: true }
+        },
+        scales: {
+            x: { grid: { display: false }, beginAtZero: true },
+            y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+        }
+    };
+
+    const createBarChart = (ctxId, labels, data, color) => {
+        const ctx = document.getElementById(ctxId);
+        if(!ctx) return;
+        
+        // Destroy existing chart if it exists
+        if(window[ctxId + '_instance']) {
+            window[ctxId + '_instance'].destroy();
+        }
+
+        window[ctxId + '_instance'] = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: color,
+                    barThickness: 15
+                }]
+            },
+            options: {
+                ...commonOptions,
+                plugins: {
+                    ...commonOptions.plugins,
+                    datalabels: {
+                        anchor: 'end',
+                        align: 'right',
+                        font: { weight: 'bold' }
+                    }
+                }
+            }
+        });
+    };
+
+    // Chart 1: Resume Medis
+    createBarChart('chartResumeMedis', 
+        ['IDENTITAS PASIEN', 'DIAGNOSA KELUAR', 'ANAMNESIS', 'PEMERIKSAAN FISIK', 'PENUNJANG MEDIS', 'PROSEDUR DIAGNOSTIK & TERAPETIK', 'OBAT-OBATAN', 'REAKSI ALERGI OBAT', 'KONDISI PASIEN SAAT PULANG', 'CARA PULANG', 'OBAT YANG DIBAWA PULANG', 'INSTRUKSI TINDAK LANJUT', 'VERIFIKASI DPJP'],
+        [75, 51, 46, 45, 59, 61, 51, 61, 51, 52, 53, 51, 361],
+        '#4a90e2'
+    );
+
+    // Chart 2: Informed Consent
+    createBarChart('chartInformedConsent',
+        ['IDENTITAS PASIEN', 'TANGGAL & WAKTU', 'TERBACA', 'NAMA & TTD PASIEN', 'NAMA & TTD DPJP', 'NAMA & TTD SAKSI RS', 'NAMA & TTD SAKSI PASIEN', 'KELENGKAPAN PENGISIAN'],
+        [23, 33, 21, 26, 824, 194, 151, 990],
+        '#4a90e2'
+    );
+
+    // Chart 3: Laporan Anastesi
+    createBarChart('chartAnastesi',
+        ['IDENTITAS PASIEN', 'TANGGAL & WAKTU', 'TERBACA', 'NAMA & TANDA TANGAN', 'KELENGKAPAN PENGISIAN'],
+        [0, 0, 0, 7, 5],
+        '#4a90e2'
+    );
+
+    // Chart 4: Laporan Operasi
+    createBarChart('chartOperasi',
+        ['IDENTITAS PASIEN', 'TANGGAL & WAKTU', 'TERBACA', 'NAMA & TANDA TANGAN', 'KELENGKAPAN PENGISIAN'],
+        [4, 37, 5, 40, 64],
+        '#4a90e2'
+    );
+
+    // Chart 5: Formulir
+    createBarChart('chartFormulir',
+        ['ASESMEN NYERI', 'RM 8.25 SERAH TERIMA ASUHAN PASIEN', 'RM 17.6 PERMINTAAN AMBULANS', 'ASUHAN KEPERAWATAN', 'RM 2.1 PERSETUJUAN UMUM', 'RM 17.2 CEKLIST PASIEN PULANG', 'RM 9.9 CEKLIS TRANSFUSI', 'RM 1.6 RESUME KEPERAWATAN', 'LEMBAR OBSERVASI (EWS)', 'ASESMEN RISIKO JATUH', 'ASESMEN AWAL KEPERAWATAN', 'RM 6.1 CATATAN PERKEMBANGAN', 'RM 11.2 LAPORAN SERAH TERIMA', 'RM 10.4 INFORMASI OBAT PULANG', 'RM 10.1 CATATAN PENGOBATAN', 'RM 2.8 PEMBERIAN INFORMASI EDUKASI'],
+        [7, 30, 34, 95, 111, 135, 143, 257, 296, 328, 336, 896, 1201, 1360, 2150, 3062],
+        '#4a90e2'
+    );
+};

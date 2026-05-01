@@ -1,0 +1,134 @@
+<style>
+    /* Styling khusus untuk laporan kelengkapan */
+    .table-komponen {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+    }
+    .table-komponen th, .table-komponen td {
+        border: 1px solid #cbd5e1;
+        padding: 0.5rem;
+    }
+    .table-komponen thead th {
+        background-color: #f8fafc;
+        font-weight: 700;
+        text-align: center;
+    }
+    .table-komponen tbody tr.group-header td {
+        background-color: #f1f5f9;
+        font-weight: 700;
+        text-align: left;
+    }
+    .table-komponen tbody td.col-number {
+        text-align: center;
+        width: 40px;
+    }
+    .table-komponen tbody td.col-value {
+        text-align: center;
+        width: 80px;
+    }
+    .section-title-bordered {
+        border-bottom: 2px solid var(--border-color);
+        padding-bottom: 0.5rem;
+        margin-bottom: 1.5rem;
+        color: var(--text-dark);
+        font-weight: 700;
+        font-size: 1.25rem;
+    }
+</style>
+
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <h1 class="page-title">Laporan Kelengkapan Resume Medis dan Informed Consent</h1>
+        <p class="page-subtitle">Detail komponen analisis rekam medis.</p>
+    </div>
+    <div style="display: flex; gap: 1rem; align-items: center;">
+        <select id="filterTahunKelengkapan" class="form-select" style="border-radius: 8px; padding: 0.5rem 1rem;" onchange="renderKomponenData()">
+            <option value="2025" selected>Tahun 2025</option>
+            <option value="2026">Tahun 2026</option>
+        </select>
+        <button class="btn btn-primary" onclick="window.print()" style="padding: 0.5rem 1rem; border-radius: 8px;">
+            <i class="ph ph-printer"></i> Cetak Laporan
+        </button>
+    </div>
+</div>
+
+<div class="dashboard-grid" style="grid-template-columns: 1fr; margin-bottom: 2rem;">
+    <!-- SECTION 3: Komponen Analisis Table -->
+    <div class="card p-4">
+        <h3 class="section-title-bordered">Detail Komponen Analisis</h3>
+        <div class="table-responsive">
+            <table class="table-komponen">
+                <thead>
+                    <tr>
+                        <th colspan="2">KOMPONEN ANALISIS</th>
+                        <th>OKT</th>
+                        <th>NOV</th>
+                        <th>DES</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyKomponen">
+                    <!-- Data will be populated by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function renderKomponenData() {
+        // Render Table: Komponen Analisis
+        const tbodyKomponen = document.getElementById('tbodyKomponen');
+        const komponenData = [
+            { type: 'group', name: 'IDENTITAS PASIEN' },
+            { type: 'item', name: 'No.Rekam Medis, Nama, Tanggal Lahir', vals: [99, 99, 99] },
+            { type: 'group', name: 'AUTENTIFIKASI PENULISAN' },
+            { type: 'item', no: 1, name: 'Nama & tanda tangan pasien/ keluarga', vals: [100, 96, 96] },
+            { type: 'item', no: 2, name: 'Nama & tanda tangan dokter', vals: [77, 75, 89] },
+            { type: 'item', no: 3, name: 'Nama & tanda tangan perawat', vals: [96, 96, 94] },
+            { type: 'group', name: 'CATATAN YANG BAIK' },
+            { type: 'item', no: 1, name: 'Terbaca, tidak ada coretan/ tipe-x dan tidak ada bagian kosong', vals: [100, 100, 100] },
+            { type: 'item', no: 2, name: 'Tanggal dan waktu pengisian', vals: [97, 97, 100] },
+            { type: 'group', name: 'KELENGKAPAN CATATAN PENTING' },
+            { type: 'item', no: 1, name: 'Persetujuan umum (General consent)', vals: [98, 96, 99] },
+            { type: 'item', no: 2, name: 'Informed consent', vals: [98, 86, 87] },
+            { type: 'item', no: 3, name: 'Triage IGD', vals: [100, 100, 100] },
+            { type: 'item', no: 4, name: 'Asesmen awal keperawatan rawat inap', vals: [88, 94, 99] },
+            { type: 'item', no: 5, name: 'Asesmen awal medis rawat inap', vals: [48, 38, 39] },
+            { type: 'item', no: 6, name: 'Catatan perkembangan pasien terintegrasi', vals: [78, 79, 66] },
+            { type: 'item', no: 7, name: 'Lembar observasi', vals: [93, 90, 100] },
+            { type: 'item', no: 8, name: 'Pemberian informasi oleh DPJP', vals: [87, 60, 61] },
+            { type: 'item', no: 9, name: 'Penilaian pra anestesi-sedasi', vals: [100, 100, 100] },
+            { type: 'item', no: 10, name: 'Monitoring anestesi lokal dan sedasi ringan', vals: [98, 100, 100] },
+            { type: 'item', no: 11, name: 'Laporan anestesi', vals: [100, 100, 100] },
+            { type: 'item', no: 12, name: 'Asesmen pra bedah', vals: [100, 100, 99] },
+            { type: 'item', no: 13, name: 'Penandaan lokasi operasi', vals: [98, 99, 99] },
+            { type: 'item', no: 14, name: 'Ceklis keselamatan pasien operasi', vals: [95, 99, 100] },
+            { type: 'item', no: 15, name: 'Laporan operasi', vals: [98, 100, 100] },
+            { type: 'item', no: 16, name: 'Transfer pasien', vals: [83, 56, 88] }
+        ];
+
+        let html2 = '';
+        komponenData.forEach(row => {
+            if (row.type === 'group') {
+                html2 += `<tr class="group-header"><td colspan="5">${row.name}</td></tr>`;
+            } else {
+                html2 += `<tr>`;
+                if(row.no) html2 += `<td class="col-number">${row.no}</td><td>${row.name}</td>`;
+                else html2 += `<td></td><td>${row.name}</td>`;
+                
+                row.vals.forEach(v => {
+                    html2 += `<td class="col-value">${v}%</td>`;
+                });
+                html2 += `</tr>`;
+            }
+        });
+        if(tbodyKomponen) tbodyKomponen.innerHTML = html2;
+    }
+
+    // Delay slightly to ensure canvas is in DOM if loaded via SPA
+    setTimeout(() => {
+        renderKomponenData();
+    }, 100);
+
+</script>
