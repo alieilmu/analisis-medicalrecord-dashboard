@@ -11,6 +11,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
 require_once 'config/database.php';
 $conn = getConnection();
 if (!$conn) {
@@ -27,7 +30,7 @@ switch ($method) {
         $categoryFilter = isset($_GET['categories']) ? $_GET['categories'] : null;
         
         if (isset($_GET['id'])) {
-            $stmt = $conn->prepare("SELECT d.id, d.name, d.unit_id, d.category, unit.name as unit_name, d.created_at FROM dokumen d LEFT JOIN unit unit ON d.unit_id = unit.id WHERE d.id = :id");
+            $stmt = $conn->prepare("SELECT d.id, d.name, d.unit_id, d.category, d.case_id, unit.name as unit_name, d.created_at FROM dokumen d LEFT JOIN unit unit ON d.unit_id = unit.id WHERE d.id = :id");
             $stmt->bindParam(':id', $_GET['id']);
             $stmt->execute();
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -48,14 +51,44 @@ switch ($method) {
             }
         }
         else {
-            $sql = "SELECT d.id, d.name, d.unit_id, d.category, unit.name as unit_name, d.created_at FROM dokumen d LEFT JOIN unit unit ON d.unit_id = unit.id";
+            $sql = "SELECT d.id, d.name, d.unit_id, d.category, d.case_id, unit.name as unit_name, mc.name as case_name, d.created_at FROM dokumen d LEFT JOIN unit unit ON d.unit_id = unit.id LEFT JOIN master_case mc ON d.case_id = mc.id";
             $params = [];
             
             if ($categoryFilter) {
                 $categories = explode(',', $categoryFilter);
-                $placeholders = str_repeat('?,', count($categories) - 1) . '?';
-                $sql .= " WHERE d.category IN ($placeholders)";
-                $params = $categories;
+                $filteredCategories = array_map('trim', $categories);
+                
+                $conditions = [];
+                $params = [];
+                
+                $hasWajib = false;
+                $otherCases = [];
+                
+                foreach ($filteredCategories as $cat) {
+                    if (strtolower($cat) === 'wajib' || strtolower($cat) === 'umum') {
+                        $hasWajib = true;
+                    } else {
+                        $otherCases[] = $cat;
+                    }
+                }
+                
+                if ($hasWajib) {
+                    // Match literally 'Wajib', 'Formulir Wajib', 'Umum' in either case_id or mc.name or category
+                    $conditions[] = "(d.case_id LIKE '%Wajib%' OR d.case_id LIKE '%Umum%' OR mc.name LIKE '%Wajib%' OR mc.name LIKE '%Umum%' OR d.category LIKE '%Wajib%' OR d.category LIKE '%Umum%')";
+                }
+                
+                if (!empty($otherCases)) {
+                    $placeholders = str_repeat('?,', count($otherCases) - 1) . '?';
+                    $conditions[] = "(mc.name IN ($placeholders) OR d.case_id IN ($placeholders) OR d.category IN ($placeholders))";
+                    $params = array_merge($params, $otherCases, $otherCases, $otherCases);
+                }
+                
+                if (!empty($conditions)) {
+                    $sql .= " WHERE " . implode(' OR ', $conditions);
+                } else {
+                    // If filter is passed but somehow empty conditions, force no match
+                    $sql .= " WHERE 1=0";
+                }
             }
             
             $sql .= " ORDER BY d.id ASC";
@@ -82,19 +115,35 @@ switch ($method) {
         if (!empty($data->id) && !empty($data->name)) {
             $conn->beginTransaction();
             try {
-                $stmt = $conn->prepare("INSERT INTO dokumen (id, name, unit_id, category) VALUES (:id, :name, :unit_id, :category)");
-                $stmt->bindParam(':id', $data->id);
-                $stmt->bindParam(':name', $data->name);
-                // backward compatibility for some time
+                $stmt = $conn->prepare("INSERT INTO dokumen (id, name, unit_id, category, case_id) VALUES (:id, :name, :unit_id, :category, :case_id)");
+                
+                $id = $data->id;
+                $name = $data->name;
                 $firstUnit = !empty($data->unit_ids) ? $data->unit_ids[0] : null;
+                $category = isset($data->category) ? $data->category : null;
+                $case_id = isset($data->case_id) && $data->case_id !== '' ? $data->case_id : null;
+
+                // Validate if case_id exists in master_case
+                if ($case_id !== null) {
+                    $checkCase = $conn->prepare("SELECT id FROM master_case WHERE id = ?");
+                    $checkCase->execute([$case_id]);
+                    if ($checkCase->rowCount() === 0) {
+                        $case_id = null; // Reset to null if case does not exist to avoid FK error
+                    }
+                }
+
+                $stmt->bindParam(':id', $id);
+                $stmt->bindParam(':name', $name);
                 $stmt->bindParam(':unit_id', $firstUnit);
-                $stmt->bindParam(':category', $data->category);
+                $stmt->bindParam(':category', $category);
+                $stmt->bindParam(':case_id', $case_id);
+                
                 $stmt->execute();
 
                 if (!empty($data->unit_ids)) {
-                    $stmtMap = $conn->prepare("INSERT INTO dokumen_unit_mapping (dokumen_id, unit_id) VALUES (?, ?)");
+                    $stmtMap = $conn->prepare("INSERT IGNORE INTO dokumen_unit_mapping (dokumen_id, unit_id) VALUES (?, ?)");
                     foreach ($data->unit_ids as $uid) {
-                        $stmtMap->execute([$data->id, $uid]);
+                        $stmtMap->execute([$id, $uid]);
                     }
                 }
 
@@ -117,18 +166,44 @@ switch ($method) {
         if (!empty($data->id) && !empty($data->name)) {
             $conn->beginTransaction();
             try {
-                $stmt = $conn->prepare("UPDATE dokumen SET name = :name, unit_id = :unit_id, category = :category WHERE id = :id");
-                $stmt->bindParam(':id', $data->id);
-                $stmt->bindParam(':name', $data->name);
+                $stmt = $conn->prepare("UPDATE dokumen SET name = :name, unit_id = :unit_id, category = :category, case_id = :case_id WHERE id = :id");
+                
+                $id = $data->id;
+                $name = $data->name;
                 $firstUnit = !empty($data->unit_ids) ? $data->unit_ids[0] : null;
+                $category = isset($data->category) ? $data->category : null;
+                $case_id = isset($data->case_id) && $data->case_id !== '' ? $data->case_id : null;
+
+                // Validate if case_id exists in master_case
+                if ($case_id !== null) {
+                    $checkCase = $conn->prepare("SELECT id FROM master_case WHERE id = ?");
+                    $checkCase->execute([$case_id]);
+                    if ($checkCase->rowCount() === 0) {
+                        $case_id = null; // Reset to null if case does not exist to avoid FK error
+                    }
+                }
+
+                $stmt->bindParam(':id', $id);
+                $stmt->bindParam(':name', $name);
                 $stmt->bindParam(':unit_id', $firstUnit);
-                $stmt->bindParam(':category', $data->category);
+                $stmt->bindParam(':category', $category);
+                $stmt->bindParam(':case_id', $case_id);
+                
                 $stmt->execute();
+
+                if ($stmt->rowCount() === 0) {
+                    // Check if the record actually exists, it might just be an update with identical data
+                    $check = $conn->prepare("SELECT id FROM dokumen WHERE id = ?");
+                    $check->execute([$id]);
+                    if ($check->rowCount() === 0) {
+                         throw new Exception("Record not found for update.");
+                    }
+                }
 
                 // Refresh mapping
                 $conn->prepare("DELETE FROM dokumen_unit_mapping WHERE dokumen_id = ?")->execute([$data->id]);
                 if (!empty($data->unit_ids)) {
-                    $stmtMap = $conn->prepare("INSERT INTO dokumen_unit_mapping (dokumen_id, unit_id) VALUES (?, ?)");
+                    $stmtMap = $conn->prepare("INSERT IGNORE INTO dokumen_unit_mapping (dokumen_id, unit_id) VALUES (?, ?)");
                     foreach ($data->unit_ids as $uid) {
                         $stmtMap->execute([$data->id, $uid]);
                     }
@@ -139,8 +214,9 @@ switch ($method) {
                 echo json_encode(["message" => "Dokumen updated."]);
             } catch (Exception $e) {
                 $conn->rollBack();
-                http_response_code(503);
-                echo json_encode(["message" => "Unable to update dokumen."]);
+                // We use 404 to signify it needs an insert instead of 503 generic error.
+                http_response_code($e->getMessage() === "Record not found for update." ? 404 : 503);
+                echo json_encode(["message" => "Unable to update dokumen: " . $e->getMessage()]);
             }
         }
         else {

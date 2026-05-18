@@ -273,6 +273,7 @@ function setupFormSubmission() {
                     payload = {
                         id: formData.get('id'),
                         name: formData.get('name'),
+                        case_id: formData.get('case_id'),
                         unit_ids: Array.from(document.querySelectorAll('#dokumenUnitCheckboxes input:checked')).map(cb => cb.value)
                     };
                 } else {
@@ -618,6 +619,7 @@ function openEditModal(type, id) {
             title: 'Edit Jenis Dokumen', fields: [
                 { id: 'id', label: 'Kode Dokumen', type: 'text', required: true, readonly: true },
                 { id: 'name', label: 'Nama Dokumen', type: 'text', required: true },
+                { id: 'case_id', label: 'Kasus Khusus', type: 'select', options: [] }, // Options populated dynamically
                 { id: 'unit_ids', label: 'Unit-Unit Terkait', type: 'checkbox-group', required: true }
             ]
         },
@@ -689,8 +691,28 @@ function openEditModal(type, id) {
 
     formContent.innerHTML = html;
 
-    // Fetch units dynamically for Dokumen
+    // Fetch cases dynamically for Dokumen
     if (type === 'dokumen') {
+        const fetchCasesForEdit = async () => {
+            const select = document.getElementById('edit_case_id');
+            if (!select) return;
+
+            try {
+                const cases = await fetchData('master_case.php', true);
+                const currentVal = data.case_id || '';
+                
+                select.innerHTML = '<option value="">- Umum / Tidak Ada -</option>';
+                if (Array.isArray(cases)) {
+                    cases.forEach(c => {
+                        select.innerHTML += `<option value="${c.name}" ${c.name === currentVal ? 'selected' : ''}>${c.name}</option>`;
+                    });
+                }
+            } catch (e) {
+                console.error('Error fetching cases for edit', e);
+            }
+        };
+        fetchCasesForEdit();
+
         const fetchUnitsForEdit = async () => {
             const container = document.getElementById('edit_unit_ids_container');
             if (!container) return;
@@ -744,6 +766,7 @@ async function submitEditForm() {
         dataObj = {
             id: formData.get('id'),
             name: formData.get('name'),
+            case_id: formData.get('case_id'),
             unit_ids: Array.from(form.querySelectorAll('input[name="unit_ids[]"]:checked')).map(cb => cb.value)
         };
     } else {
@@ -884,7 +907,23 @@ async function initMasterRuangan() {
 async function initMasterDokumen() {
     setupFormSubmission();
 
-    // 1. Populate the Checkboxes for Multi-Unit selection
+    // 1.1 Populate Case Dropdown
+    const caseSelect = document.getElementById('dokumenCase');
+    if (caseSelect) {
+        try {
+            const caseData = await fetchData('master_case.php', true);
+            caseSelect.innerHTML = '<option value="">- Umum / Tidak Ada -</option>';
+            if (Array.isArray(caseData)) {
+                caseData.forEach(c => {
+                    caseSelect.innerHTML += `<option value="${c.name}">${c.name}</option>`;
+                });
+            }
+        } catch (err) {
+            console.error("Error fetching cases for dokumen:", err);
+        }
+    }
+
+    // 1.2 Populate the Checkboxes for Multi-Unit selection
     const unitCheckboxes = document.getElementById('dokumenUnitCheckboxes');
     if (unitCheckboxes) {
         unitCheckboxes.innerHTML = '<p style="grid-column: 1/-1; color: var(--text-muted); font-size: 0.875rem;">Memuat unit...</p>';
@@ -926,12 +965,12 @@ async function initMasterDokumen() {
     const tbody = document.getElementById('tableBodyDokumen');
     if (!tbody) return;
 
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Memuat data...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Memuat data...</td></tr>';
 
     const data = await fetchData('dokumen.php', true);
 
     if (!Array.isArray(data) || data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Belum ada data</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Belum ada data</td></tr>';
         return;
     }
 
@@ -947,6 +986,7 @@ async function initMasterDokumen() {
                     <td>${index + 1}</td>
                     <td>${item.id}</td>
                     <td class="font-semibold text-dark">${item.name}</td>
+                    <td><span class="tag ${item.case_id ? 'tag-purple' : 'tag-gray'}">${item.case_id || 'Umum'}</span></td>
                     <td>
                         <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
                             ${item.units && item.units.length > 0
@@ -1080,12 +1120,12 @@ async function downloadTemplateDokumen() {
     try {
         // Sheet 1: Template Data
         const templateData = [
-            ['Kode Dokumen', 'Nama Dokumen', 'ID Unit Terkait (Pisahkan dengan koma jika > 1)'],
-            ['DOK-001', 'Resume Medis', 'DIV-01'],
-            ['DOK-002', 'Laporan Operasi', 'DIV-02, DIV-03']
+            ['Kode Dokumen', 'Nama Dokumen', 'ID Unit Terkait (Pisahkan dengan koma jika > 1)', 'ID Kasus (Opsional)'],
+            ['DOK-001', 'Resume Medis', 'DIV-01', ''],
+            ['DOK-002', 'Laporan Operasi', 'DIV-02, DIV-03', 'OPT']
         ];
         const wsTemplate = XLSX.utils.aoa_to_sheet(templateData);
-        wsTemplate['!cols'] = [{ wch: 15 }, { wch: 30 }, { wch: 40 }];
+        wsTemplate['!cols'] = [{ wch: 15 }, { wch: 30 }, { wch: 40 }, { wch: 20 }];
 
         // Sheet 2: Unit Reference List
         const unitData = await fetchData('unit.php');
@@ -1098,9 +1138,21 @@ async function downloadTemplateDokumen() {
         const wsReference = XLSX.utils.aoa_to_sheet(referenceData);
         wsReference['!cols'] = [{ wch: 20 }, { wch: 35 }];
 
+        // Sheet 3: Case Reference List
+        const caseData = await fetchData('master_case.php');
+        const caseRefData = [['ID Kasus', 'Nama Kasus']];
+        if (Array.isArray(caseData)) {
+            caseData.forEach(c => caseRefData.push([c.id, c.name]));
+        } else {
+            caseRefData.push(['Gagal memuat data kasus', '']);
+        }
+        const wsCaseRef = XLSX.utils.aoa_to_sheet(caseRefData);
+        wsCaseRef['!cols'] = [{ wch: 20 }, { wch: 35 }];
+
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, wsTemplate, "Template Dokumen");
         XLSX.utils.book_append_sheet(wb, wsReference, "Daftar Unit Reference");
+        XLSX.utils.book_append_sheet(wb, wsCaseRef, "Daftar Kasus Reference");
 
         XLSX.writeFile(wb, "Template_Master_Dokumen_MultiUnit.xlsx");
         showToast('Template berhasil diunduh.', 'success');
@@ -1126,6 +1178,7 @@ async function exportDokumenToExcel() {
             'No': index + 1,
             'Kode Dokumen': item.id,
             'Nama Dokumen': item.name,
+            'ID Kasus': item.case_id || '-',
             'ID Unit Terkait': Array.isArray(item.unit_ids) ? item.unit_ids.join(', ') : (item.unit_id || '-'),
             'Nama Unit': Array.isArray(item.units) ? item.units.join(', ') : (item.unit_name || '-')
         }));
@@ -1133,7 +1186,7 @@ async function exportDokumenToExcel() {
         const ws = XLSX.utils.json_to_sheet(exportData);
 
         // Auto-adjust column widths
-        const colWidths = [{ wch: 5 }, { wch: 20 }, { wch: 30 }, { wch: 25 }, { wch: 30 }];
+        const colWidths = [{ wch: 5 }, { wch: 15 }, { wch: 30 }, { wch: 15 }, { wch: 25 }, { wch: 30 }];
         ws['!cols'] = colWidths;
 
         const wb = XLSX.utils.book_new();
@@ -1183,18 +1236,35 @@ async function handleImportDokumenExcel(e) {
                 return;
             }
 
+            // Temukan indeks kolom secara dinamis dari baris pertama (header)
+            const headers = (json[0] || []).map(h => String(h).toLowerCase().trim());
+            
+            const colIdx = {
+                id: headers.findIndex(h => h.includes('kode')),
+                name: headers.findIndex(h => h.includes('nama') && !h.includes('unit')),
+                case: headers.findIndex(h => h.includes('kasus')),
+                unit: headers.findIndex(h => h.includes('unit') && h.includes('id'))
+            };
+
+            // Jika tidak menggunakan template baru, gunakan fallback indeks lama
+            if (colIdx.id === -1) colIdx.id = 0;
+            if (colIdx.name === -1) colIdx.name = 1;
+            if (colIdx.unit === -1) colIdx.unit = 2;
+            if (colIdx.case === -1) colIdx.case = 3;
+
             let successCount = 0;
             let failureCount = 0;
 
             // Start from index 1 to skip header row
             for (let i = 1; i < json.length; i++) {
                 const row = json[i];
-                if (!row || row.length === 0 || !row[0]) continue; // Skip empty rows
+                if (!row || row.length === 0 || !row[colIdx.id]) continue; // Skip empty rows
 
                 const payload = {
-                    id: String(row[0] || '').trim(),
-                    name: String(row[1] || '').trim(),
-                    unit_ids: String(row[2] || '').split(',').map(u => u.trim()).filter(u => u !== "")
+                    id: String(row[colIdx.id] || '').trim(),
+                    name: String(row[colIdx.name] || '').trim(),
+                    unit_ids: Array.from(new Set(String(row[colIdx.unit] || '').split(',').map(u => u.trim()).filter(u => u !== ""))),
+                    case_id: String(row[colIdx.case] || '').trim() || null
                 };
 
                 if (!payload.id || !payload.name) {
@@ -1203,11 +1273,18 @@ async function handleImportDokumenExcel(e) {
                 }
 
                 try {
-                    await postData('dokumen.php', payload);
+                    // Coba update (PUT) terlebih dahulu
+                    await editDataAPI('dokumen.php', payload);
                     successCount++;
-                } catch (err) {
-                    console.error("Gagal saat import baris ke-", i, row, err);
-                    failureCount++;
+                } catch (updateErr) {
+                    try {
+                        // Jika update gagal (misal data tidak ada), coba insert (POST)
+                        await postData('dokumen.php', payload);
+                        successCount++;
+                    } catch (insertErr) {
+                        console.error("Gagal saat import baris ke-", i, row, insertErr);
+                        failureCount++;
+                    }
                 }
             }
 

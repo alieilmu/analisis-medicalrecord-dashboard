@@ -48,17 +48,29 @@ CREATE TABLE IF NOT EXISTS `pasien` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 4.1 Tabel Master Case (Kasus Khusus)
+CREATE TABLE IF NOT EXISTS `master_case` (
+  `id` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- 5. Tabel Dokumen
 CREATE TABLE IF NOT EXISTS `dokumen` (
   `id` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `name` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
   `unit_id` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `category` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `case_id` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `fk_dokumen_unit` (`unit_id`),
-  CONSTRAINT `fk_dokumen_unit` FOREIGN KEY (`unit_id`) REFERENCES `unit` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+  KEY `fk_dokumen_case` (`case_id`),
+  CONSTRAINT `fk_dokumen_unit` FOREIGN KEY (`unit_id`) REFERENCES `unit` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_dokumen_case` FOREIGN KEY (`case_id`) REFERENCES `master_case` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 5.1 Tabel Mapping Dokumen ke Unit (Multi-Unit)

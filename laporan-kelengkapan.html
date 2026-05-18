@@ -43,6 +43,13 @@
         <p class="page-subtitle">Detail komponen analisis rekam medis.</p>
     </div>
     <div style="display: flex; gap: 1rem; align-items: center;">
+        <select id="filterPeriodeKelengkapan" class="form-select" style="border-radius: 8px; padding: 0.5rem 1rem;" onchange="renderKomponenData()">
+            <option value="tahunan" selected>Tahunan</option>
+            <option value="q1">Kuartal 1 (Jan-Mar)</option>
+            <option value="q2">Kuartal 2 (Apr-Jun)</option>
+            <option value="q3">Kuartal 3 (Jul-Sep)</option>
+            <option value="q4">Kuartal 4 (Okt-Des)</option>
+        </select>
         <select id="filterTahunKelengkapan" class="form-select" style="border-radius: 8px; padding: 0.5rem 1rem;" onchange="renderKomponenData()">
             <option value="2025" selected>Tahun 2025</option>
             <option value="2026">Tahun 2026</option>
@@ -60,11 +67,10 @@
         <div class="table-responsive">
             <table class="table-komponen">
                 <thead>
-                    <tr>
+                    <tr id="theadPeriodKelengkapan">
                         <th colspan="2">KOMPONEN ANALISIS</th>
-                        <th>OKT</th>
-                        <th>NOV</th>
-                        <th>DES</th>
+                        <th>JAN</th><th>FEB</th><th>MAR</th><th>APR</th><th>MEI</th><th>JUN</th>
+                        <th>JUL</th><th>AGU</th><th>SEP</th><th>OKT</th><th>NOV</th><th>DES</th>
                     </tr>
                 </thead>
                 <tbody id="tbodyKomponen">
@@ -75,60 +81,4 @@
     </div>
 </div>
 
-<script>
-    function renderKomponenData() {
-        // Render Table: Komponen Analisis
-        const tbodyKomponen = document.getElementById('tbodyKomponen');
-        const komponenData = [
-            { type: 'group', name: 'IDENTITAS PASIEN' },
-            { type: 'item', name: 'No.Rekam Medis, Nama, Tanggal Lahir', vals: [99, 99, 99] },
-            { type: 'group', name: 'AUTENTIFIKASI PENULISAN' },
-            { type: 'item', no: 1, name: 'Nama & tanda tangan pasien/ keluarga', vals: [100, 96, 96] },
-            { type: 'item', no: 2, name: 'Nama & tanda tangan dokter', vals: [77, 75, 89] },
-            { type: 'item', no: 3, name: 'Nama & tanda tangan perawat', vals: [96, 96, 94] },
-            { type: 'group', name: 'CATATAN YANG BAIK' },
-            { type: 'item', no: 1, name: 'Terbaca, tidak ada coretan/ tipe-x dan tidak ada bagian kosong', vals: [100, 100, 100] },
-            { type: 'item', no: 2, name: 'Tanggal dan waktu pengisian', vals: [97, 97, 100] },
-            { type: 'group', name: 'KELENGKAPAN CATATAN PENTING' },
-            { type: 'item', no: 1, name: 'Persetujuan umum (General consent)', vals: [98, 96, 99] },
-            { type: 'item', no: 2, name: 'Informed consent', vals: [98, 86, 87] },
-            { type: 'item', no: 3, name: 'Triage IGD', vals: [100, 100, 100] },
-            { type: 'item', no: 4, name: 'Asesmen awal keperawatan rawat inap', vals: [88, 94, 99] },
-            { type: 'item', no: 5, name: 'Asesmen awal medis rawat inap', vals: [48, 38, 39] },
-            { type: 'item', no: 6, name: 'Catatan perkembangan pasien terintegrasi', vals: [78, 79, 66] },
-            { type: 'item', no: 7, name: 'Lembar observasi', vals: [93, 90, 100] },
-            { type: 'item', no: 8, name: 'Pemberian informasi oleh DPJP', vals: [87, 60, 61] },
-            { type: 'item', no: 9, name: 'Penilaian pra anestesi-sedasi', vals: [100, 100, 100] },
-            { type: 'item', no: 10, name: 'Monitoring anestesi lokal dan sedasi ringan', vals: [98, 100, 100] },
-            { type: 'item', no: 11, name: 'Laporan anestesi', vals: [100, 100, 100] },
-            { type: 'item', no: 12, name: 'Asesmen pra bedah', vals: [100, 100, 99] },
-            { type: 'item', no: 13, name: 'Penandaan lokasi operasi', vals: [98, 99, 99] },
-            { type: 'item', no: 14, name: 'Ceklis keselamatan pasien operasi', vals: [95, 99, 100] },
-            { type: 'item', no: 15, name: 'Laporan operasi', vals: [98, 100, 100] },
-            { type: 'item', no: 16, name: 'Transfer pasien', vals: [83, 56, 88] }
-        ];
 
-        let html2 = '';
-        komponenData.forEach(row => {
-            if (row.type === 'group') {
-                html2 += `<tr class="group-header"><td colspan="5">${row.name}</td></tr>`;
-            } else {
-                html2 += `<tr>`;
-                if(row.no) html2 += `<td class="col-number">${row.no}</td><td>${row.name}</td>`;
-                else html2 += `<td></td><td>${row.name}</td>`;
-                
-                row.vals.forEach(v => {
-                    html2 += `<td class="col-value">${v}%</td>`;
-                });
-                html2 += `</tr>`;
-            }
-        });
-        if(tbodyKomponen) tbodyKomponen.innerHTML = html2;
-    }
-
-    // Delay slightly to ensure canvas is in DOM if loaded via SPA
-    setTimeout(() => {
-        renderKomponenData();
-    }, 100);
-
-</script>

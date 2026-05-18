@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Resume | Medical Dashboard System</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons: Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        :root {
+            --admin-primary: #6C2E8C; /* Admin signature color (Purple) */
+        }
+
+        body {
+            background-color: var(--bg-app);
+            color: var(--text-body);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .admin-container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .admin-title {
+            font-size: 2.5rem;
+            color: var(--text-dark);
+            font-weight: 800;
+            margin-bottom: 10px;
+            letter-spacing: -0.025em;
+        }
+
+        .admin-subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .grid-resume {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 24px;
+        }
+
+        .admin-card {
+            background: var(--bg-surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition-normal);
+        }
+
+        .admin-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-4px);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+        }
+
+        .card-header i {
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        .card-header h2 {
+            font-size: 1.25rem;
+            margin: 0;
+            color: var(--text-dark);
+            font-weight: 700;
+        }
+
+        .module-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .module-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.03);
+        }
+
+        .module-item:last-child {
+            border-bottom: none;
+        }
+
+        .module-icon {
+            margin-top: 3px;
+            color: var(--primary);
+        }
+
+        .module-info h3 {
+            font-size: 1rem;
+            margin: 0;
+            color: var(--text-dark);
+        }
+
+        .module-info p {
+            font-size: 0.85rem;
+            margin: 4px 0 0;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-top: 6px;
+        }
+
+        .tag-core { background: var(--primary-light); color: var(--primary); }
+        .tag-report { background: var(--success-light); color: var(--success); }
+        .tag-master { background: var(--warning-light); color: var(--warning); }
+        .tag-dev { background: #F1F5F9; color: #475569; }
+
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .tech-item {
+            background: #f1f5f9;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+
+        .back-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            text-decoration: none;
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        @media print {
+            .back-button { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <a href="index.html" class="back-button">
+            <i class="ph ph-arrow-left"></i> Kembali ke Dashboard
+        </a>
+        
+        <header>
+            <h1 class="admin-title">Resume Sistem & Modul</h1>
+            <p class="admin-subtitle">Dokumentasi fitur dan modul aplikasi Medical Dashboard Edelweiss Hospital.</p>
+        </header>
+
+        <div class="grid-resume">
+            <!-- SECTION 1: CORE MODULES -->
+            <div class="admin-card">
+                <div class="card-header">
+                    <i class="ph ph-cpu"></i>
+                    <h2>Modul Inti (Core)</h2>
+                </div>
+                <ul class="module-list">
+                    <li class="module-item">
+                        <i class="ph ph-squares-four module-icon"></i>
+                        <div class="module-info">
+                            <h3>Dashboard Utama</h3>
+                            <p>Visualisasi data real-time, tren bulanan, dan indikator review kelengkapan berkas.</p>
+                            <span class="tag tag-core">Live</span>
+                        </div>
+                    </li>
+                    <li class="module-item">
+                        <i class="ph ph-clipboard-text module-icon"></i>
+                        <div class="module-info">
+                            <h3>Resume Analisis</h3>
+                            <p>Pantau status analisis dokumen harian per unit dan per DPJP.</p>
+                            <span class="tag tag-core">Live</span>
+                        </div>
+                    </li>
+                    <li class="module-item">
+                        <i class="ph ph-files module-icon"></i>
+                        <div class="module-info">
+                            <h3>Analisis Dokumen</h3>
+                            <p>Engine utama untuk verifikasi kelengkapan dokumen (Resume Medis, IC, Anastesi, Operasi).</p>
+                            <span class="tag tag-core">Enhanced</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- SECTION 2: REPORTING -->
+            <div class="admin-card">
+                <div class="card-header">
+                    <i class="ph ph-chart-bar"></i>
+                    <h2>Pelaporan (Reporting)</h2>
+                </div>
+                <ul class="module-list">
+                    <li class="module-item">
+                        <i class="ph ph-calendar-check module-icon"></i>
+                        <div class="module-info">
+                            <h3>Laporan KLPCM</h3>
+                            <p>Ketidaklengkapan Pengisian Catatan Medis. Analisis mendalam per parameter dokumen.</p>
+                            <span class="tag tag-report">Completed</span>
+                        </div>
+                    </li>
+                    <li class="module-item">
+                        <i class="ph ph-warning-circle module-icon"></i>
+                        <div class="module-info">
+                            <h3>Laporan DMR</h3>
+                            <p>Delinquent Medical Record. Daftar dokumen yang belum lengkap melewati masa tenggang.</p>
+                            <span class="tag tag-report">Active</span>
+                        </div>
+                    </li>
+                    <li class="module-item">
+                        <i class="ph ph-check-square module-icon"></i>
+                        <div class="module-info">
+                            <h3>Laporan Kelengkapan</h3>
+                            <p>Review kelengkapan Resume Medis dan Informed Consent secara periodik.</p>
+                            <span class="tag tag-report">New</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- SECTION 3: MASTER DATA -->
+            <div class="admin-card">
+                <div class="card-header">
+                    <i class="ph ph-database"></i>
+                    <h2>Data Master</h2>
+                </div>
+                <ul class="module-list">
+                    <li class="module-item">
+                        <i class="ph ph-user-circle module-icon"></i>
+                        <div class="module-info">
+                            <h3>Data Pasien & Dokter</h3>
+                            <p>Manajemen entitas utama rumah sakit untuk sinkronisasi rekam medis.</p>
+                            <span class="tag tag-master">Sync</span>
+                        </div>
+                    </li>
+                    <li class="module-item">
+                        <i class="ph ph-hospital module-icon"></i>
+                        <div class="module-info">
+                            <h3>Struktur Organisasi</h3>
+                            <p>Data Unit (Poli/IGD) dan Ruangan Rawat Inap (Ranap).</p>
+                            <span class="tag tag-master">Setup</span>
+                        </div>
+                    </li>
+                    <li class="module-item">
+                        <i class="ph ph-file-text module-icon"></i>
+                        <div class="module-info">
+                            <h3>Master Dokumen</h3>
+                            <p>Definisi parameter kelengkapan untuk setiap jenis dokumen rekam medis.</p>
+                            <span class="tag tag-master">Core Config</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- SECTION 4: ARCHITECTURE -->
+            <div class="admin-card">
+                <div class="card-header">
+                    <i class="ph ph-code"></i>
+                    <h2>Arsitektur Teknologi</h2>
+                </div>
+                <div class="module-info">
+                    <h3>Tech Stack</h3>
+                    <div class="tech-stack">
+                        <span class="tech-item">HTML5 / Semantic HTML</span>
+                        <span class="tech-item">Vanilla CSS / Variables</span>
+                        <span class="tech-item">Vanilla JS (ES6+)</span>
+                        <span class="tech-item">PHP 7.4+ API</span>
+                        <span class="tech-item">MySQL / MariaDB</span>
+                    </div>
+                    
+                    <h3 style="margin-top: 20px;">Libraries & Plugins</h3>
+                    <div class="tech-stack">
+                        <span class="tech-item">Chart.js (v4.4)</span>
+                        <span class="tech-item">SheetJS (Export Excel)</span>
+                        <span class="tech-item">SweetAlert2</span>
+                        <span class="tech-item">Phosphor Icons</span>
+                    </div>
+
+                    <h3 style="margin-top: 20px;">Fitur Khusus</h3>
+                    <ul class="module-list" style="margin-top: 10px;">
+                        <li class="module-item"><i class="ph ph-moon module-icon"></i> <div class="module-info"><p>Dark Mode Support</p></div></li>
+                        <li class="module-item"><i class="ph ph-lightning module-icon"></i> <div class="module-info"><p>Global Data Caching (5 min)</p></div></li>
+                        <li class="module-item"><i class="ph ph-lock-key module-icon"></i> <div class="module-info"><p>Session Based Auth</p></div></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <footer style="margin-top: 60px; text-align: center; border-top: 1px solid var(--border-color); padding-top: 20px;">
+            <p style="color: var(--text-muted); font-size: 0.9rem;">&copy; 2026 Edelweiss Hospital Medical Analytics. Diupdate secara otomatis berdasarkan perubahan menu.</p>
+        </footer>
+    </div>
+
+    <script>
+        console.log("Admin Resume Loaded.");
+    </script>
+</body>
+</html>

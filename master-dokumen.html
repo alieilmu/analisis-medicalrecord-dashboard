@@ -26,6 +26,13 @@
                     <input type="text" id="dokumenName" name="name" class="form-control" placeholder="Contoh: Hasil MRI"
                         required>
                 </div>
+                <div class="form-group">
+                    <label for="dokumenCase" class="form-label">Kasus Khusus (Opsional)</label>
+                    <select id="dokumenCase" name="case_id" class="form-control">
+                        <option value="">- Umum / Tidak Ada -</option>
+                        <!-- Populated from masterData.js -->
+                    </select>
+                </div>
             </div>
 
             <div class="form-group" style="margin-bottom: 1.5rem;">
@@ -73,6 +80,7 @@
                         <th width="5%">No</th>
                         <th width="15%" class="sortable" data-sort="id">Kode Dokumen</th>
                         <th width="30%" class="sortable" data-sort="name">Nama Dokumen</th>
+                        <th width="15%" class="sortable" data-sort="case_id">Kasus</th>
                         <th width="20%" class="sortable" data-sort="unit_name">Unit Terkait</th>
                         <th width="15%">Aksi</th>
                     </tr>
