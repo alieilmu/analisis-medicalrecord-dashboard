@@ -107,7 +107,7 @@ window.initDashboard = function () {
                 window.currentSortBy = sortKey;
                 window.currentSortOrder = 'ASC';
             }
-            
+
             // Update UI Icons
             document.querySelectorAll('th.sortable .sort-icon').forEach(icon => {
                 icon.className = 'ph ph-arrows-down-up ms-1 text-muted sort-icon';
@@ -116,7 +116,7 @@ window.initDashboard = function () {
             if (icon) {
                 icon.className = window.currentSortOrder === 'ASC' ? 'ph ph-sort-ascending ms-1 text-primary sort-icon' : 'ph ph-sort-descending ms-1 text-primary sort-icon';
             }
-            
+
             updateDashboardData();
         });
     });
@@ -162,20 +162,20 @@ window.updateDashboardData = async function () {
         // Assume global window.currentKunjunganPage is set elsewhere or defaults to 1
         const page = window.currentKunjunganPage || 1;
         const limit = 10;
-        
+
         const searchInput = document.getElementById('filterSearch');
         const statusSelect = document.getElementById('filterStatus');
         const search = searchInput ? encodeURIComponent(searchInput.value) : '';
         const status = statusSelect ? encodeURIComponent(statusSelect.value) : '';
         const sortBy = window.currentSortBy || 'created_at';
         const sortOrder = window.currentSortOrder || 'DESC';
-        
+
         const url = `kunjungan.php?startDate=${startInput.value}&endDate=${endInput.value}&page=${page}&limit=${limit}&search=${search}&status=${status}&sortBy=${sortBy}&sortOrder=${sortOrder}&exclude_dmr=1`;
 
         const response = await fetchData(url);
         const results = response.data || [];
         const pagination = response.pagination || { total: 0, page: 1, totalPages: 1 };
-        
+
         window._rawKunjunganData = window._rawKunjunganData || {};
         window._rawKunjunganData['Resume_Analisis'] = results;
 
@@ -201,10 +201,10 @@ window.updateDashboardData = async function () {
     }
 }
 
-window.initLaporanDMR = async function() {
+window.initLaporanDMR = async function () {
     const startInput = document.getElementById('dmrStartDate');
     const endInput = document.getElementById('dmrEndDate');
-    
+
     if (startInput && endInput && (!startInput.value || !endInput.value)) {
         const today = new Date();
         const thirtyDaysAgo = new Date(today);
@@ -214,12 +214,12 @@ window.initLaporanDMR = async function() {
         threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 2);
         startInput.value = threeMonthsAgo.toISOString().split('T')[0];
     }
-    
+
     if (startInput && endInput) {
         startInput.addEventListener('change', () => { window.currentKunjunganPage = 1; updateDmrData(); });
         endInput.addEventListener('change', () => { window.currentKunjunganPage = 1; updateDmrData(); });
     }
-    
+
     const searchInput = document.getElementById('dmrSearch');
     if (searchInput) {
         searchInput.addEventListener('input', debounce(() => {
@@ -227,15 +227,15 @@ window.initLaporanDMR = async function() {
             updateDmrData();
         }, 300));
     }
-    
+
     updateDmrData();
 };
 
-window.updateDmrData = async function() {
+window.updateDmrData = async function () {
     const startInput = document.getElementById('dmrStartDate');
     const endInput = document.getElementById('dmrEndDate');
     if (!startInput || !endInput) return;
-    
+
     try {
         const page = window.currentKunjunganPage || 1;
         const limit = 10;
@@ -243,16 +243,16 @@ window.updateDmrData = async function() {
         const search = searchInput ? encodeURIComponent(searchInput.value) : '';
         const sortBy = window.currentSortBy || 'created_at';
         const sortOrder = window.currentSortOrder || 'DESC';
-        
+
         const url = `kunjungan.php?startDate=${startInput.value}&endDate=${endInput.value}&page=${page}&limit=${limit}&search=${search}&status=DMR&sortBy=${sortBy}&sortOrder=${sortOrder}`;
 
         const response = await fetchData(url);
         const results = response.data || [];
         const pagination = response.pagination || { total: 0, page: 1, totalPages: 1 };
-        
+
         window._rawKunjunganData = window._rawKunjunganData || {};
         window._rawKunjunganData['Laporan_DMR'] = results;
-        
+
         renderRealTable(results, 'dmrTableBody');
         renderKunjunganPagination(pagination, 'dmrPagination', 'updateDmrData');
     } catch (err) {
@@ -299,7 +299,7 @@ function renderKunjunganPagination(pagination, containerId = 'kunjunganPaginatio
     container.innerHTML = html;
 }
 
-window.exportKunjunganToExcel = function(pageId) {
+window.exportKunjunganToExcel = function (pageId) {
     const rawData = window._rawKunjunganData && window._rawKunjunganData[pageId];
     if (!rawData || rawData.length === 0) {
         alert('Tidak ada data untuk diekspor!');
@@ -312,7 +312,7 @@ window.exportKunjunganToExcel = function(pageId) {
     }
 
     const excelRows = [];
-    
+
     rawData.forEach((visit, index) => {
         const no = index + 1;
         const tglKeluar = visit.tgl_keluar ? new Date(visit.tgl_keluar).toLocaleDateString('id-ID') : '-';
@@ -322,9 +322,9 @@ window.exportKunjunganToExcel = function(pageId) {
         const dpjp = visit.dpjp_name || '-';
         const tglAnalisis = visit.created_at ? new Date(visit.created_at).toLocaleDateString('id-ID') : '-';
         const statusKunjungan = visit.status_kunjungan;
-        
+
         const details = visit.dokumen_detail || [];
-        
+
         if (details.length === 0) {
             excelRows.push({
                 'No': no,
@@ -537,7 +537,7 @@ function renderRealTable(data, tbodyId = 'patientTableBody') {
         } else {
             const adaPR = details.some(d => d.status_kelengkapan === 'Belum Lengkap' || d.status_kelengkapan === 'Tidak Ada');
             if (adaPR) {
-                if (tglAnalisisObj < thirtyDaysAgo) {
+                if (tglKeluarObj < thirtyDaysAgo) {
                     globalStatus = 'DMR';
                 } else if (tglKeluarObj < twentyFiveDaysAgo) {
                     globalStatus = 'Masa Tenggang';
@@ -1437,7 +1437,7 @@ function setTheme(theme) {
     }
 }
 
-window.renderDashboardCharts = function() {
+window.renderDashboardCharts = function () {
     // 1. Render Table 1: Indikator Review
     const tbodyIndikator = document.getElementById('tbodyIndikator');
     if (!tbodyIndikator) return; // Not on dashboard
@@ -1464,7 +1464,7 @@ window.renderDashboardCharts = function() {
 
     // 2. Setup Charts Default
     if (typeof Chart === 'undefined') return;
-    
+
     Chart.defaults.font.family = "'Inter', sans-serif";
     const commonOptions = {
         indexAxis: 'y',
@@ -1482,10 +1482,10 @@ window.renderDashboardCharts = function() {
 
     const createBarChart = (ctxId, labels, data, color) => {
         const ctx = document.getElementById(ctxId);
-        if(!ctx) return;
-        
+        if (!ctx) return;
+
         // Destroy existing chart if it exists
-        if(window[ctxId + '_instance']) {
+        if (window[ctxId + '_instance']) {
             window[ctxId + '_instance'].destroy();
         }
 
@@ -1514,7 +1514,7 @@ window.renderDashboardCharts = function() {
     };
 
     // Chart 1: Resume Medis
-    createBarChart('chartResumeMedis', 
+    createBarChart('chartResumeMedis',
         ['IDENTITAS PASIEN', 'DIAGNOSA KELUAR', 'ANAMNESIS', 'PEMERIKSAAN FISIK', 'PENUNJANG MEDIS', 'PROSEDUR DIAGNOSTIK & TERAPETIK', 'OBAT-OBATAN', 'REAKSI ALERGI OBAT', 'KONDISI PASIEN SAAT PULANG', 'CARA PULANG', 'OBAT YANG DIBAWA PULANG', 'INSTRUKSI TINDAK LANJUT', 'VERIFIKASI DPJP'],
         [75, 51, 46, 45, 59, 61, 51, 61, 51, 52, 53, 51, 361],
         '#4a90e2'
@@ -1552,19 +1552,19 @@ window.renderDashboardCharts = function() {
 // ===== LAPORAN KELENGKAPAN RESUME MEDIS =====
 async function renderKomponenData() {
     const tbodyKomponen = document.getElementById('tbodyKomponen');
-    if(!tbodyKomponen) return;
+    if (!tbodyKomponen) return;
 
     const year = document.getElementById('filterTahunKelengkapan') ? document.getElementById('filterTahunKelengkapan').value : new Date().getFullYear();
     const period = document.getElementById('filterPeriodeKelengkapan') ? document.getElementById('filterPeriodeKelengkapan').value : 'tahunan';
-    
+
     tbodyKomponen.innerHTML = `<tr><td colspan="${period === 'tahunan' ? 14 : 5}" class="text-center py-4">Memuat data...</td></tr>`;
-    
+
     try {
         const res = await fetchData(`laporan_klpcm.php?year=${year}`);
         if (!res || !res.data) throw new Error("Format data tidak valid");
-        
+
         const mData = res.data; // Object from 1 to 12
-        
+
         let startMonth = 1;
         let endMonth = 12;
         let periodHeaderHtml = '';
@@ -1582,7 +1582,7 @@ async function renderKomponenData() {
 
         const getTds = (key) => {
             let html = '';
-            for(let m=startMonth; m<=endMonth; m++) {
+            for (let m = startMonth; m <= endMonth; m++) {
                 const val = mData[m] ? mData[m][key] : 0;
                 html += `<td class="col-value">${val}%</td>`;
             }
@@ -1591,7 +1591,7 @@ async function renderKomponenData() {
 
         const getDocTds = (idx) => {
             let html = '';
-            for(let m=startMonth; m<=endMonth; m++) {
+            for (let m = startMonth; m <= endMonth; m++) {
                 const val = mData[m] && mData[m].docs ? mData[m].docs[idx] : 0;
                 html += `<td class="col-value">${val}%</td>`;
             }
@@ -1600,7 +1600,7 @@ async function renderKomponenData() {
 
         const komponenData = [
             { type: 'group', name: 'IDENTITAS PASIEN' },
-            { type: 'item', name: 'No.Rekam Medis, Nama, Tanggal Lahir', typeKey: 'idt' },
+            { type: 'item', no: 1, name: 'No.Rekam Medis, Nama, Tanggal Lahir', typeKey: 'idt' },
             { type: 'group', name: 'AUTENTIFIKASI PENULISAN' },
             { type: 'item', no: 1, name: 'Nama & tanda tangan pasien/ keluarga', typeKey: 'tpas' },
             { type: 'item', no: 2, name: 'Nama & tanda tangan dokter', typeKey: 'tdok' },
@@ -1629,15 +1629,15 @@ async function renderKomponenData() {
 
         let html2 = '';
         const colSpanGroup = period === 'tahunan' ? 14 : 5;
-        
+
         komponenData.forEach(row => {
             if (row.type === 'group') {
                 html2 += `<tr class="group-header"><td colspan="${colSpanGroup}">${row.name}</td></tr>`;
             } else {
                 html2 += `<tr>`;
-                if(row.no) html2 += `<td class="col-number">${row.no}</td><td>${row.name}</td>`;
+                if (row.no) html2 += `<td class="col-number">${row.no}</td><td>${row.name}</td>`;
                 else html2 += `<td></td><td>${row.name}</td>`;
-                
+
                 if (row.typeKey) {
                     html2 += getTds(row.typeKey);
                 } else if (row.docIdx) {

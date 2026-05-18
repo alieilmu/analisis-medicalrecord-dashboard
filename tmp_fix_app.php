@@ -64,7 +64,7 @@ async function renderKomponenData() {
 
         const komponenData = [
             { type: 'group', name: 'IDENTITAS PASIEN' },
-            { type: 'item', name: 'No.Rekam Medis, Nama, Tanggal Lahir', typeKey: 'idt' },
+            { type: 'item', no: 1, name: 'No.Rekam Medis, Nama, Tanggal Lahir', typeKey: 'idt' },
             { type: 'group', name: 'AUTENTIFIKASI PENULISAN' },
             { type: 'item', no: 1, name: 'Nama & tanda tangan pasien/ keluarga', typeKey: 'tpas' },
             { type: 'item', no: 2, name: 'Nama & tanda tangan dokter', typeKey: 'tdok' },

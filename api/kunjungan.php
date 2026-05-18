@@ -71,18 +71,18 @@ try {
             $excludeDmr = isset($_GET['exclude_dmr']) ? $_GET['exclude_dmr'] === '1' : false;
 
             if ($excludeDmr) {
-                // If excluding DMR, we filter out incomplete docs that are > 30 days from analysis
-                $countQuery .= " AND NOT (k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) < DATE_SUB(CURDATE(), INTERVAL 30 DAY))";
+                // If excluding DMR, we filter out incomplete docs that are > 30 days from tgl_keluar
+                $countQuery .= " AND NOT (k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.tgl_keluar) < DATE_SUB(CURDATE(), INTERVAL 30 DAY))";
             }
 
             if ($status === 'Diarsip') {
                 $countQuery .= " AND k.status_kunjungan = 'Diarsip'";
             } elseif ($status === 'DMR') {
-                $countQuery .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) < DATE_SUB(CURDATE(), INTERVAL 30 DAY)";
+                $countQuery .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.tgl_keluar) < DATE_SUB(CURDATE(), INTERVAL 30 DAY)";
             } elseif ($status === 'Dikembalikan') {
-                $countQuery .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND DATE(k.tgl_keluar) >= DATE_SUB(CURDATE(), INTERVAL 25 DAY)";
+                $countQuery .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.tgl_keluar) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND DATE(k.tgl_keluar) >= DATE_SUB(CURDATE(), INTERVAL 25 DAY)";
             } elseif ($status === 'Review') {
-                $countQuery .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND DATE(k.tgl_keluar) < DATE_SUB(CURDATE(), INTERVAL 25 DAY)";
+                $countQuery .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.tgl_keluar) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND DATE(k.tgl_keluar) < DATE_SUB(CURDATE(), INTERVAL 25 DAY)";
             } elseif ($status === 'Lengkap') {
                 $countQuery .= " AND k.status_kunjungan != 'Diarsip' AND NOT EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada'))";
             }
@@ -116,17 +116,17 @@ try {
             }
             if ($excludeDmr) {
                 // Same exclusion for the main query
-                $query .= " AND NOT (k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) < DATE_SUB(CURDATE(), INTERVAL 30 DAY))";
+                $query .= " AND NOT (k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.tgl_keluar) < DATE_SUB(CURDATE(), INTERVAL 30 DAY))";
             }
 
             if ($status === 'Diarsip') {
                 $query .= " AND k.status_kunjungan = 'Diarsip'";
             } elseif ($status === 'DMR') {
-                $query .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) < DATE_SUB(CURDATE(), INTERVAL 30 DAY)";
+                $query .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.tgl_keluar) < DATE_SUB(CURDATE(), INTERVAL 30 DAY)";
             } elseif ($status === 'Dikembalikan') {
-                $query .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND DATE(k.tgl_keluar) >= DATE_SUB(CURDATE(), INTERVAL 25 DAY)";
+                $query .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.tgl_keluar) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND DATE(k.tgl_keluar) >= DATE_SUB(CURDATE(), INTERVAL 25 DAY)";
             } elseif ($status === 'Review') {
-                $query .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND DATE(k.tgl_keluar) < DATE_SUB(CURDATE(), INTERVAL 25 DAY)";
+                $query .= " AND k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.tgl_keluar) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND DATE(k.tgl_keluar) < DATE_SUB(CURDATE(), INTERVAL 25 DAY)";
             } elseif ($status === 'Lengkap') {
                 $query .= " AND k.status_kunjungan != 'Diarsip' AND NOT EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada'))";
             }
@@ -140,7 +140,7 @@ try {
                 CASE 
                     WHEN k.status_kunjungan = 'Diarsip' THEN 4
                     WHEN NOT EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) THEN 3
-                    WHEN DATE(k.created_at) < DATE_SUB(CURDATE(), INTERVAL 30 DAY) THEN 0
+                    WHEN DATE(k.tgl_keluar) < DATE_SUB(CURDATE(), INTERVAL 30 DAY) THEN 0
                     WHEN DATE(k.tgl_keluar) < DATE_SUB(CURDATE(), INTERVAL 25 DAY) THEN 1
                     ELSE 2
                 END
@@ -203,9 +203,9 @@ try {
                     COUNT(*) as total,
                     SUM(CASE WHEN k.status_kunjungan = 'Diarsip' THEN 1 ELSE 0 END) as diarsip,
                     SUM(CASE WHEN k.status_kunjungan != 'Diarsip' AND NOT EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) THEN 1 ELSE 0 END) as lengkap,
-                    SUM(CASE WHEN k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND DATE(k.tgl_keluar) >= DATE_SUB(CURDATE(), INTERVAL 25 DAY) THEN 1 ELSE 0 END) as dikembalikan,
-                    SUM(CASE WHEN k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND DATE(k.tgl_keluar) < DATE_SUB(CURDATE(), INTERVAL 25 DAY) THEN 1 ELSE 0 END) as masa_tenggang,
-                    SUM(CASE WHEN k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.created_at) < DATE_SUB(CURDATE(), INTERVAL 30 DAY) THEN 1 ELSE 0 END) as dmr
+                    SUM(CASE WHEN k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.tgl_keluar) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND DATE(k.tgl_keluar) >= DATE_SUB(CURDATE(), INTERVAL 25 DAY) THEN 1 ELSE 0 END) as dikembalikan,
+                    SUM(CASE WHEN k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.tgl_keluar) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND DATE(k.tgl_keluar) < DATE_SUB(CURDATE(), INTERVAL 25 DAY) THEN 1 ELSE 0 END) as masa_tenggang,
+                    SUM(CASE WHEN k.status_kunjungan != 'Diarsip' AND EXISTS (SELECT 1 FROM kelengkapan_dokumen kd WHERE kd.kunjungan_id = k.id AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')) AND DATE(k.tgl_keluar) < DATE_SUB(CURDATE(), INTERVAL 30 DAY) THEN 1 ELSE 0 END) as dmr
                 FROM kunjungan_rm k
                 WHERE 1=1
             ";
