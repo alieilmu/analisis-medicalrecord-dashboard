@@ -1353,8 +1353,12 @@ window.printPrKunjungan = function (item) {
         `;
 
         // Wait a tiny bit for render then print
+        document.body.classList.add('is-printing-pr');
         setTimeout(() => {
             window.print();
+            setTimeout(() => {
+                document.body.classList.remove('is-printing-pr');
+            }, 500);
         }, 150);
 
     } catch (err) {
@@ -1438,9 +1442,17 @@ function setTheme(theme) {
 }
 
 window.renderDashboardCharts = function () {
+    // Populate dynamic year dropdown
+    populateYearDropdown('filterTahunDashboard');
+
     // 1. Render Table 1: Indikator Review
     const tbodyIndikator = document.getElementById('tbodyIndikator');
     if (!tbodyIndikator) return; // Not on dashboard
+
+    // Update table header year
+    const dashYearStr = document.getElementById('filterTahunDashboard') ? document.getElementById('filterTahunDashboard').value : new Date().getFullYear();
+    const lblTahunDashboard = document.getElementById('lblTahunDashboard');
+    if (lblTahunDashboard) lblTahunDashboard.textContent = dashYearStr;
 
     const indikatorData = [
         { name: 'Resume Medis', values: [89, 93, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100], avg: 99 },
@@ -1554,6 +1566,9 @@ async function renderKomponenData() {
     const tbodyKomponen = document.getElementById('tbodyKomponen');
     if (!tbodyKomponen) return;
 
+    // Populate dynamic year dropdown
+    populateYearDropdown('filterTahunKelengkapan');
+
     const year = document.getElementById('filterTahunKelengkapan') ? document.getElementById('filterTahunKelengkapan').value : new Date().getFullYear();
     const period = document.getElementById('filterPeriodeKelengkapan') ? document.getElementById('filterPeriodeKelengkapan').value : 'tahunan';
 
@@ -1653,3 +1668,52 @@ async function renderKomponenData() {
         tbodyKomponen.innerHTML = `<tr><td colspan="${period === 'tahunan' ? 14 : 5}" class="text-center text-red-500">Gagal memuat data laporan</td></tr>`;
     }
 }
+
+// ===== UTILITIES =====
+function populateYearDropdown(selectId) {
+    const select = document.getElementById(selectId);
+    if (!select || select.dataset.populated) return;
+
+    const currentYear = new Date().getFullYear();
+    const startYear = 2025;
+    const maxYear = Math.max(startYear, currentYear);
+    
+    let currentVal = select.value;
+    select.innerHTML = '';
+    
+    for (let year = startYear; year <= maxYear; year++) {
+        const option = document.createElement('option');
+        option.value = year;
+        option.textContent = `Tahun ${year}`;
+        select.appendChild(option);
+    }
+    
+    // Ensure default to current year if currentVal is not set or valid
+    if (currentVal && currentVal >= startYear && currentVal <= maxYear) {
+        select.value = currentVal;
+    } else {
+        select.value = currentYear;
+    }
+    select.dataset.populated = 'true';
+}
+
+// ===== EXPORT =====
+window.exportKomponenToExcel = function() {
+    const table = document.querySelector('.table-komponen');
+    if (!table) {
+        Swal.fire('Error', 'Tabel data tidak ditemukan.', 'error');
+        return;
+    }
+
+    const year = document.getElementById('filterTahunKelengkapan') ? document.getElementById('filterTahunKelengkapan').value : new Date().getFullYear();
+    const period = document.getElementById('filterPeriodeKelengkapan') ? document.getElementById('filterPeriodeKelengkapan').value : 'Tahunan';
+    
+    // Create workbook from table
+    const wb = XLSX.utils.table_to_book(table, { sheet: "Laporan" });
+    
+    // Generate file name
+    const fileName = `Laporan_Kelengkapan_Resume_Medis_${period}_${year}.xlsx`;
+    
+    // Save file
+    XLSX.writeFile(wb, fileName);
+};

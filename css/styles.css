@@ -1752,10 +1752,76 @@ th.sortable.desc::after {
  * Print Utility Section
  */
 @media print {
-
-    /* Hide everything by default */
-    body>*:not(#print-section) {
+    /* Strict hide for PR A6 printing */
+    body.is-printing-pr > *:not(#print-section) {
         display: none !important;
+    }
+
+    /* Standard A4 printing (Dashboard & Reports) */
+    body:not(.is-printing-pr) .sidebar,
+    body:not(.is-printing-pr) .topbar,
+    body:not(.is-printing-pr) .btn,
+    body:not(.is-printing-pr) .page-header select {
+        display: none !important;
+    }
+
+    body:not(.is-printing-pr) .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+        padding: 0 !important;
+    }
+
+    body:not(.is-printing-pr) .content-wrapper {
+        padding: 0 !important;
+        margin: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    @page {
+        size: A4 portrait;
+        margin: 10mm;
+    }
+
+    /* Compress tables and cards to fit on one page */
+    body:not(.is-printing-pr) .table-komponen,
+    body:not(.is-printing-pr) .table-laporan-kelengkapan {
+        font-size: 0.65rem !important;
+        line-height: 1.1 !important;
+    }
+    
+    body:not(.is-printing-pr) .table-komponen th,
+    body:not(.is-printing-pr) .table-komponen td,
+    body:not(.is-printing-pr) .table-laporan-kelengkapan th,
+    body:not(.is-printing-pr) .table-laporan-kelengkapan td {
+        padding: 0.15rem 0.2rem !important;
+    }
+
+    body:not(.is-printing-pr) .card {
+        padding: 0.5rem !important;
+        margin-bottom: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+    }
+
+    body:not(.is-printing-pr) .page-header {
+        margin-bottom: 0.5rem !important;
+    }
+
+    body:not(.is-printing-pr) h1.page-title {
+        font-size: 1.1rem !important;
+        margin-bottom: 0 !important;
+    }
+
+    body:not(.is-printing-pr) p.page-subtitle {
+        font-size: 0.75rem !important;
+        margin-bottom: 0 !important;
+    }
+
+    body:not(.is-printing-pr) h3.section-title-bordered {
+        font-size: 0.9rem !important;
+        padding-bottom: 0.2rem !important;
+        margin-bottom: 0.5rem !important;
     }
 
     /* Show only the print section */

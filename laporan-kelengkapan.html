@@ -50,7 +50,7 @@
         <p class="page-subtitle">Detail komponen analisis rekam medis.</p>
     </div>
     <div style="display: flex; gap: 1rem; align-items: center;">
-        <select id="filterPeriodeKelengkapan" class="form-select" style="border-radius: 8px; padding: 0.5rem 1rem;"
+        <select id="filterPeriodeKelengkapan" class="form-select" style="border-radius: 8px; padding: 0.5rem 2.5rem 0.5rem 1rem; min-width: 140px;"
             onchange="renderKomponenData()">
             <option value="tahunan" selected>Tahunan</option>
             <option value="q1">Kuartal 1 (Jan-Mar)</option>
@@ -58,11 +58,14 @@
             <option value="q3">Kuartal 3 (Jul-Sep)</option>
             <option value="q4">Kuartal 4 (Okt-Des)</option>
         </select>
-        <select id="filterTahunKelengkapan" class="form-select" style="border-radius: 8px; padding: 0.5rem 1rem;"
+        <select id="filterTahunKelengkapan" class="form-select" style="border-radius: 8px; padding: 0.5rem 2.5rem 0.5rem 1rem; min-width: 130px;"
             onchange="renderKomponenData()">
             <option value="2025" selected>Tahun 2025</option>
             <option value="2026">Tahun 2026</option>
         </select>
+        <button class="btn btn-outline" onclick="exportKomponenToExcel()" style="padding: 0.5rem 1rem; border-radius: 8px;">
+            <i class="ph ph-export"></i> Ekspor
+        </button>
         <button class="btn btn-primary" onclick="window.print()" style="padding: 0.5rem 1rem; border-radius: 8px;">
             <i class="ph ph-printer"></i> Cetak Laporan
         </button>
