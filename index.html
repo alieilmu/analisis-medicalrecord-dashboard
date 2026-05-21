@@ -569,6 +569,69 @@
                     </div>
                 </section>
 
+                <section id="view-pengaturan" class="view-section">
+                    <div class="page-header flex-between mb-4">
+                        <div>
+                            <h1 class="page-title">Pengaturan Sistem</h1>
+                            <p class="page-description">Manajemen Akun dan Hak Akses Pengguna</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="document.getElementById('formUserContainer').style.display='block'">
+                            <i class="ph ph-plus"></i> Tambah User
+                        </button>
+                    </div>
+
+                    <div id="formUserContainer" class="card p-4 mb-4" style="display: none;">
+                        <h3 class="mb-3">Tambah Akun Baru</h3>
+                        <form id="formAddUser" onsubmit="submitNewUser(event)">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="form-group">
+                                    <label>Nama Lengkap</label>
+                                    <input type="text" id="newUserName" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Username</label>
+                                    <input type="text" id="newUserUsername" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Password</label>
+                                    <input type="password" id="newUserPassword" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Tipe Akses (Role)</label>
+                                    <select id="newUserType" class="form-control" required>
+                                        <option value="petugas">Petugas</option>
+                                        <option value="admin">Admin</option>
+                                        <option value="Developer">Developer</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex-end mt-4 gap-2">
+                                <button type="button" class="btn btn-outline" onclick="document.getElementById('formUserContainer').style.display='none'">Batal</button>
+                                <button type="submit" class="btn btn-primary">Simpan Akun</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="card p-4">
+                        <h3 class="mb-3">Daftar Pengguna</h3>
+                        <div class="table-responsive">
+                            <table class="data-table w-full text-left">
+                                <thead>
+                                    <tr>
+                                        <th>Nama Lengkap</th>
+                                        <th>Username</th>
+                                        <th>Tipe Akses</th>
+                                        <th>Tanggal Dibuat</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyUsers">
+                                    <!-- Dynamic rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
             </div> <!-- .content-wrapper -->
         </main> <!-- .main-content -->
     </div> <!-- .app-container -->

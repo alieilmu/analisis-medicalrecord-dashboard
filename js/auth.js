@@ -84,6 +84,16 @@ function updateUIWithUserData(user) {
     avatarImages.forEach(img => {
         img.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=4f46e5&color=fff`;
     });
+
+    // Handle Pengaturan Sistem menu visibility
+    const settingMenu = document.querySelector('a[data-target="view-pengaturan"]');
+    if (settingMenu) {
+        if (user.type !== 'admin') {
+            settingMenu.parentElement.style.display = 'none';
+        } else {
+            settingMenu.parentElement.style.display = 'block';
+        }
+    }
 }
 
 // Function to logout

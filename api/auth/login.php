@@ -21,7 +21,7 @@ if (!isset($data->username) || !isset($data->password)) {
 try {
     $db = getConnection();
     
-    $query = "SELECT id, username, password, name FROM users WHERE username = ? LIMIT 1";
+    $query = "SELECT id, username, password, name, type FROM users WHERE username = ? LIMIT 1";
     $stmt = $db->prepare($query);
     $stmt->execute([$data->username]);
     
@@ -33,6 +33,7 @@ try {
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['username'] = $user['username'];
             $_SESSION['name'] = $user['name'];
+            $_SESSION['type'] = $user['type'];
             
             http_response_code(200);
             echo json_encode([
@@ -40,7 +41,8 @@ try {
                 "user" => [
                     "id" => $user['id'],
                     "username" => $user['username'],
-                    "name" => $user['name']
+                    "name" => $user['name'],
+                    "type" => $user['type']
                 ]
             ]);
         } else {

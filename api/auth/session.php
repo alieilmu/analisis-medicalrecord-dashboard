@@ -10,7 +10,8 @@ if (isset($_SESSION['user_id'])) {
         "user" => [
             "id" => $_SESSION['user_id'],
             "username" => $_SESSION['username'],
-            "name" => $_SESSION['name']
+            "name" => $_SESSION['name'],
+            "type" => isset($_SESSION['type']) ? $_SESSION['type'] : 'petugas'
         ]
     ]);
 } else {

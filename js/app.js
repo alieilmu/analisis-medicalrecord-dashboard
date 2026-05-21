@@ -152,6 +152,70 @@ async function prefetchMasterData() {
     });
 }
 
+window.initPengaturan = async function() {
+    try {
+        const response = await fetch('api/users.php');
+        if (response.ok) {
+            const result = await response.json();
+            if (result.status === 'success') {
+                const tbody = document.getElementById('tbodyUsers');
+                if (tbody) {
+                    tbody.innerHTML = result.data.map(user => `
+                        <tr>
+                            <td>${user.name}</td>
+                            <td>${user.username}</td>
+                            <td><span class="badge ${user.type === 'admin' ? 'badge-primary' : (user.type === 'Developer' ? 'badge-warning' : 'badge-success')}">${user.type}</span></td>
+                            <td>${user.created_at || '-'}</td>
+                        </tr>
+                    `).join('');
+                }
+            }
+        }
+    } catch (error) {
+        console.error('Failed to load users', error);
+    }
+}
+
+window.submitNewUser = async function(e) {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i> Menyimpan...';
+    btn.disabled = true;
+
+    try {
+        const data = {
+            name: document.getElementById('newUserName').value,
+            username: document.getElementById('newUserUsername').value,
+            password: document.getElementById('newUserPassword').value,
+            type: document.getElementById('newUserType').value
+        };
+
+        const res = await fetch('api/users.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+        if (res.ok && result.status === 'success') {
+            alert('User berhasil dibuat!');
+            document.getElementById('formAddUser').reset();
+            document.getElementById('formUserContainer').style.display = 'none';
+            initPengaturan(); // Refresh table
+        } else {
+            alert('Gagal: ' + (result.message || 'Error tidak diketahui'));
+        }
+    } catch (error) {
+        alert('Terjadi kesalahan jaringan.');
+        console.error(error);
+    } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }
+}
+
+
 window.updateDashboardData = async function () {
     const startInput = document.getElementById('filterStartDate');
     const endInput = document.getElementById('filterEndDate');
@@ -460,7 +524,8 @@ async function triggerViewInitializer(targetId) {
         'view-laporan-klpcm': typeof initLaporanKLPCM === 'function' ? initLaporanKLPCM : null,
         'view-laporan-dmr': typeof initLaporanDMR === 'function' ? initLaporanDMR : null,
         'view-laporan-informed': typeof renderKomponenData === 'function' ? renderKomponenData : null,
-        'view-dashboard': typeof renderDashboardCharts === 'function' ? renderDashboardCharts : null
+        'view-dashboard': typeof renderDashboardCharts === 'function' ? renderDashboardCharts : null,
+        'view-pengaturan': typeof initPengaturan === 'function' ? initPengaturan : null
     };
 
     const initializer = viewInitializers[targetId];
@@ -1441,7 +1506,7 @@ function setTheme(theme) {
     }
 }
 
-window.renderDashboardCharts = function () {
+window.renderDashboardCharts = async function () {
     // Populate dynamic year dropdown
     populateYearDropdown('filterTahunDashboard');
 
@@ -1454,25 +1519,28 @@ window.renderDashboardCharts = function () {
     const lblTahunDashboard = document.getElementById('lblTahunDashboard');
     if (lblTahunDashboard) lblTahunDashboard.textContent = dashYearStr;
 
-    const indikatorData = [
-        { name: 'Resume Medis', values: [89, 93, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100], avg: 99 },
-        { name: 'Informed Consent', values: [52, 53, 65, 60, 71, 66, 68, 61, 60, 63, 57, 76], avg: 63 },
-        { name: 'Asesmen Awal Medis', values: [49, 49, 79, 75, 73, 77, 82, 69, 63, 69, 63, 64], avg: 68 },
-        { name: 'Laporan Anastesi', values: [100, 100, 100, 98, 99, 100, 100, 100, 99, 100, 100, 100], avg: 100 },
-        { name: 'Laporan Operasi', values: [93, 97, 94, 96, 94, 97, 95, 96, 98, 99, 92, 95], avg: 96 }
-    ];
-
-    let html1 = '';
-    indikatorData.forEach(row => {
-        html1 += `<tr><td>${row.name}</td>`;
-        row.values.forEach(v => {
-            const cls = v === 100 ? 'text-green-data' : 'text-red-data';
-            html1 += `<td class="${cls}">${v}%</td>`;
-        });
-        const avgCls = row.avg === 100 ? 'text-green-data' : 'text-red-data';
-        html1 += `<td class="${avgCls}">${row.avg}%</td></tr>`;
-    });
-    tbodyIndikator.innerHTML = html1;
+    try {
+        const res = await fetchData(`dashboard_indikator.php?year=${dashYearStr}`);
+        
+        if (res && res.data && res.data.length > 0) {
+            let html1 = '';
+            res.data.forEach(row => {
+                html1 += `<tr><td style="text-align: left; font-weight: 600;">${row.name}</td>`;
+                row.values.forEach(v => {
+                    const cls = v === 100 ? 'text-green-data' : (v === 0 ? 'text-gray-400' : 'text-red-data');
+                    html1 += `<td class="${cls}">${v}%</td>`;
+                });
+                const avgCls = row.avg === 100 ? 'text-green-data' : (row.avg === 0 ? 'text-gray-400' : 'text-red-data');
+                html1 += `<td class="${avgCls}" style="font-weight: 700;">${row.avg}%</td></tr>`;
+            });
+            tbodyIndikator.innerHTML = html1;
+        } else {
+            tbodyIndikator.innerHTML = `<tr><td colspan="14" class="text-center py-4 text-gray-500">Belum ada data dokumen untuk tahun ${dashYearStr}</td></tr>`;
+        }
+    } catch (e) {
+        console.error("Gagal mengambil data indikator:", e);
+        tbodyIndikator.innerHTML = `<tr><td colspan="14" class="text-center py-4 text-red-500">Gagal memuat data dari server</td></tr>`;
+    }
 
     // 2. Setup Charts Default
     if (typeof Chart === 'undefined') return;
@@ -1525,33 +1593,35 @@ window.renderDashboardCharts = function () {
         });
     };
 
-    // Chart 1: Resume Medis
-    createBarChart('chartResumeMedis',
-        ['IDENTITAS PASIEN', 'DIAGNOSA KELUAR', 'ANAMNESIS', 'PEMERIKSAAN FISIK', 'PENUNJANG MEDIS', 'PROSEDUR DIAGNOSTIK & TERAPETIK', 'OBAT-OBATAN', 'REAKSI ALERGI OBAT', 'KONDISI PASIEN SAAT PULANG', 'CARA PULANG', 'OBAT YANG DIBAWA PULANG', 'INSTRUKSI TINDAK LANJUT', 'VERIFIKASI DPJP'],
-        [75, 51, 46, 45, 59, 61, 51, 61, 51, 52, 53, 51, 361],
-        '#4a90e2'
-    );
+    // Fetch dynamic data for the 4 charts
+    try {
+        const chartRes = await fetchData(`dashboard_charts.php?year=${dashYearStr}`);
+        if (chartRes && chartRes.status === 'success' && chartRes.data) {
+            const cData = chartRes.data;
 
-    // Chart 2: Informed Consent
-    createBarChart('chartInformedConsent',
-        ['IDENTITAS PASIEN', 'TANGGAL & WAKTU', 'TERBACA', 'NAMA & TTD PASIEN', 'NAMA & TTD DPJP', 'NAMA & TTD SAKSI RS', 'NAMA & TTD SAKSI PASIEN', 'KELENGKAPAN PENGISIAN'],
-        [23, 33, 21, 26, 824, 194, 151, 990],
-        '#4a90e2'
-    );
-
-    // Chart 3: Laporan Anastesi
-    createBarChart('chartAnastesi',
-        ['IDENTITAS PASIEN', 'TANGGAL & WAKTU', 'TERBACA', 'NAMA & TANDA TANGAN', 'KELENGKAPAN PENGISIAN'],
-        [0, 0, 0, 7, 5],
-        '#4a90e2'
-    );
-
-    // Chart 4: Laporan Operasi
-    createBarChart('chartOperasi',
-        ['IDENTITAS PASIEN', 'TANGGAL & WAKTU', 'TERBACA', 'NAMA & TANDA TANGAN', 'KELENGKAPAN PENGISIAN'],
-        [4, 37, 5, 40, 64],
-        '#4a90e2'
-    );
+            // Chart 1: Resume Medis
+            if (cData.resumeMedis) {
+                createBarChart('chartResumeMedis', cData.resumeMedis.labels, cData.resumeMedis.data, '#4a90e2');
+            }
+            
+            // Chart 2: Informed Consent
+            if (cData.informedConsent) {
+                createBarChart('chartInformedConsent', cData.informedConsent.labels, cData.informedConsent.data, '#4a90e2');
+            }
+            
+            // Chart 3: Laporan Anastesi
+            if (cData.laporanAnastesi) {
+                createBarChart('chartAnastesi', cData.laporanAnastesi.labels, cData.laporanAnastesi.data, '#4a90e2');
+            }
+            
+            // Chart 4: Laporan Operasi
+            if (cData.laporanOperasi) {
+                createBarChart('chartOperasi', cData.laporanOperasi.labels, cData.laporanOperasi.data, '#4a90e2');
+            }
+        }
+    } catch (e) {
+        console.error("Gagal mengambil data chart:", e);
+    }
 
     // Chart 5: Formulir
     createBarChart('chartFormulir',
