@@ -5,6 +5,7 @@ require_once 'config/database.php';
 try {
     $db = getConnection();
     $year = isset($_GET['year']) ? (int)$_GET['year'] : (int)date('Y');
+    $month = isset($_GET['month']) && $_GET['month'] !== '' ? (int)$_GET['month'] : null;
 
     // Define the document mapping for the 4 charts
     $chartDocs = [
@@ -46,14 +47,20 @@ try {
             SUM(CASE WHEN kd.cek_nama = 0 THEN 1 ELSE 0 END) as cek_nama
         FROM kelengkapan_dokumen kd
         JOIN kunjungan_rm k ON kd.kunjungan_id = k.id
-        WHERE YEAR(k.tgl_keluar) = ? AND kd.dokumen_id IN (%s)
+        WHERE YEAR(k.tgl_keluar) = ? 
+        " . ($month ? "AND MONTH(k.tgl_keluar) = ? " : "") . "
+        AND kd.dokumen_id IN (%s)
     ";
 
     foreach ($chartDocs as $chartKey => $docIds) {
         $placeholders = implode(',', array_fill(0, count($docIds), '?'));
         $sql = sprintf($sqlTemplate, $placeholders);
         
-        $params = array_merge([$year], $docIds);
+        $params = [$year];
+        if ($month) {
+            $params[] = $month;
+        }
+        $params = array_merge($params, $docIds);
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
         $result = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -95,6 +102,51 @@ try {
             'data' => $data
         ];
     }
+
+    // Form Rekam Medis (Chart 5)
+    // Count how many documents are incomplete ('Belum Lengkap' or 'Tidak Ada')
+    $sqlFormulir = "
+        SELECT d.name, COUNT(kd.id) as total_incomplete
+        FROM kelengkapan_dokumen kd
+        JOIN kunjungan_rm k ON kd.kunjungan_id = k.id
+        JOIN dokumen d ON kd.dokumen_id = d.id
+        WHERE YEAR(k.tgl_keluar) = ?
+        " . ($month ? "AND MONTH(k.tgl_keluar) = ? " : "") . "
+        AND kd.status_kelengkapan IN ('Belum Lengkap', 'Tidak Ada')
+        GROUP BY d.id, d.name
+        ORDER BY total_incomplete ASC
+    ";
+    
+    $paramsFormulir = [$year];
+    if ($month) {
+        $paramsFormulir[] = $month;
+    }
+    
+    $stmtForm = $db->prepare($sqlFormulir);
+    $stmtForm->execute($paramsFormulir);
+    $formResult = $stmtForm->fetchAll(PDO::FETCH_ASSOC);
+    
+    $formLabels = [];
+    $formData = [];
+    
+    // If we want to limit to top 15 most incomplete, we should sort DESC, limit 15, then reverse it.
+    // Right now it's ASC, meaning least incomplete first.
+    // Let's do it properly: get Top 15 most incomplete, then reverse for Chart.js display
+    usort($formResult, function($a, $b) {
+        return $b['total_incomplete'] - $a['total_incomplete'];
+    });
+    $formResult = array_slice($formResult, 0, 15);
+    $formResult = array_reverse($formResult);
+    
+    foreach ($formResult as $row) {
+        $formLabels[] = $row['name'];
+        $formData[] = (int)$row['total_incomplete'];
+    }
+    
+    $response['formulirRekamMedis'] = [
+        'labels' => $formLabels,
+        'data' => $formData
+    ];
 
     echo json_encode([
         'status' => 'success',

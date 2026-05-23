@@ -5,6 +5,7 @@ require_once 'config/database.php';
 try {
     $db = getConnection();
     $year = isset($_GET['year']) ? (int)$_GET['year'] : (int)date('Y');
+    $month = isset($_GET['month']) && $_GET['month'] !== '' ? (int)$_GET['month'] : null;
 
     // Get all documents completeness data grouped by document, month
     $sql = "SELECT 
@@ -18,10 +19,15 @@ try {
             JOIN kunjungan_rm k ON kd.kunjungan_id = k.id
             JOIN dokumen d ON kd.dokumen_id = d.id
             WHERE YEAR(k.tgl_keluar) = :year
+            " . ($month ? "AND MONTH(k.tgl_keluar) = :month" : "") . "
             GROUP BY d.id, d.name, MONTH(k.tgl_keluar)";
 
     $stmt = $db->prepare($sql);
-    $stmt->execute([':year' => $year]);
+    $params = [':year' => $year];
+    if ($month) {
+        $params[':month'] = $month;
+    }
+    $stmt->execute($params);
     $rawMetrics = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     // Reorganize data: Document -> Monthly Percentages & Global Incomplete Count

@@ -278,7 +278,7 @@ try {
                 $header['dpjp_name'] ?? null,
                 $dokterTerlibatJson,
                 $header['keterangan'] ?? '',
-                $header['petugas_rm'] ?? 'Anonymous'
+                $_SESSION['name'] ?? 'Petugas Anonim'
             ]);
             
             // Insert Detail (Kelengkapan Dokumen)
@@ -346,7 +346,8 @@ try {
                                             dpjp_name = ?, 
                                             dokter_terlibat = ?, 
                                             status_kasus = ?, 
-                                            keterangan = ? 
+                                            keterangan = ?,
+                                            petugas_rm = ?
                                           WHERE id = ?");
                     $stmt->execute([
                         $header['ruangan_id'],
@@ -354,6 +355,7 @@ try {
                         is_array($header['dokter_terlibat']) ? implode(', ', $header['dokter_terlibat']) : $header['dokter_terlibat'],
                         is_array($header['status_kasus']) ? implode(', ', $header['status_kasus']) : $header['status_kasus'],
                         $header['keterangan'] ?? '',
+                        $_SESSION['name'] ?? 'Petugas Anonim',
                         $data['id']
                     ]);
 

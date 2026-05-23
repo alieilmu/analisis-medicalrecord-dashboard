@@ -1,1 +1,0 @@
-{"level":"error","data":{"message":"Uncaught SyntaxError: Identifier 'API_BASE_URL' has already been declared","source":"http://localhost/medical-dashboard/js/masterData.js","lineno":1,"colno":1,"stack":"SyntaxError: Identifier 'API_BASE_URL' has already been declared"},"url":"http://localhost/medical-dashboard/index.html#","time":"2026-03-30T04:39:03.427Z"}

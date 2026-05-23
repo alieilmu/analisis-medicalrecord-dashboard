@@ -53,17 +53,26 @@ window.fetchData = async function (endpoint, useCache = false) {
 
 window.initDashboard = function () {
     if (typeof renderDashboardCharts === 'function') renderDashboardCharts();
-    // 1. Set default dates (Current month)
+    // 1. Set default dates (Satu bulan sebelumnya / Last 30 days)
     const now = new Date();
-    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
-    const today = now.toISOString().split('T')[0];
+    
+    // Helper to format date in local timezone YYYY-MM-DD
+    const formatDate = (d) => {
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+
+    const thirtyDaysAgo = new Date(now);
+    thirtyDaysAgo.setDate(now.getDate() - 30);
 
     const startInput = document.getElementById('filterStartDate');
     const endInput = document.getElementById('filterEndDate');
 
     if (startInput && endInput) {
-        startInput.value = firstDay;
-        endInput.value = today;
+        startInput.value = formatDate(thirtyDaysAgo);
+        endInput.value = formatDate(now);
 
         // Add listeners for auto-refresh
         startInput.addEventListener('change', updateDashboardData);
@@ -270,13 +279,19 @@ window.initLaporanDMR = async function () {
     const endInput = document.getElementById('dmrEndDate');
 
     if (startInput && endInput && (!startInput.value || !endInput.value)) {
+        const formatDate = (d) => {
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        };
         const today = new Date();
         const thirtyDaysAgo = new Date(today);
         thirtyDaysAgo.setDate(today.getDate() - 30);
-        endInput.value = thirtyDaysAgo.toISOString().split('T')[0];
+        endInput.value = formatDate(thirtyDaysAgo);
         const threeMonthsAgo = new Date(thirtyDaysAgo);
         threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 2);
-        startInput.value = threeMonthsAgo.toISOString().split('T')[0];
+        startInput.value = formatDate(threeMonthsAgo);
     }
 
     if (startInput && endInput) {
@@ -286,13 +301,20 @@ window.initLaporanDMR = async function () {
 
     const searchInput = document.getElementById('dmrSearch');
     if (searchInput) {
-        searchInput.addEventListener('input', debounce(() => {
-            window.currentKunjunganPage = 1;
-            updateDmrData();
-        }, 300));
+        let dmrDebounceTimer;
+        searchInput.addEventListener('input', () => {
+            clearTimeout(dmrDebounceTimer);
+            dmrDebounceTimer = setTimeout(() => {
+                window.currentKunjunganPage = 1;
+                updateDmrData();
+            }, 300);
+        });
     }
 
-    updateDmrData();
+    // Ensure data loads immediately when the page is visited
+    setTimeout(() => {
+        updateDmrData();
+    }, 50);
 };
 
 window.updateDmrData = async function () {
@@ -1514,32 +1536,77 @@ window.renderDashboardCharts = async function () {
     const tbodyIndikator = document.getElementById('tbodyIndikator');
     if (!tbodyIndikator) return; // Not on dashboard
 
-    // Update table header year
     const dashYearStr = document.getElementById('filterTahunDashboard') ? document.getElementById('filterTahunDashboard').value : new Date().getFullYear();
+    const filterBulan = document.getElementById('filterBulanDashboard');
+    const dashMonthStr = filterBulan ? filterBulan.value : '';
     const lblTahunDashboard = document.getElementById('lblTahunDashboard');
     if (lblTahunDashboard) lblTahunDashboard.textContent = dashYearStr;
+    const lblTahunDashboardHead = document.getElementById('lblTahunDashboardHead');
+    if (lblTahunDashboardHead) {
+        if (dashMonthStr === '') {
+            lblTahunDashboardHead.textContent = `KELENGKAPAN TAHUN ${dashYearStr}`;
+            lblTahunDashboardHead.colSpan = 12;
+        } else {
+            lblTahunDashboardHead.textContent = `KELENGKAPAN ${filterBulan.options[filterBulan.selectedIndex].text.toUpperCase()} ${dashYearStr}`;
+            lblTahunDashboardHead.colSpan = 1;
+        }
+    }
+
+    const thRataRata = document.getElementById('thRataRata');
+    if (thRataRata) {
+        if (dashMonthStr === '') {
+            thRataRata.style.display = '';
+        } else {
+            thRataRata.style.display = 'none';
+        }
+    }
+
+    // Toggle column visibility
+    const monthHeaders = document.querySelectorAll('.table-laporan-kelengkapan thead tr:nth-child(2) th');
+    let visibleCols = 2; // Name + 1 month
+    monthHeaders.forEach((th, index) => {
+        if (dashMonthStr === '' || parseInt(dashMonthStr) === index + 1) {
+            th.style.display = '';
+        } else {
+            th.style.display = 'none';
+        }
+    });
+    if (dashMonthStr === '') visibleCols = 14;
+
+    // Show loading state BEFORE fetching
+    tbodyIndikator.innerHTML = `<tr><td colspan="${visibleCols}" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <div class="mt-2 text-muted text-sm">Memuat data indikator...</div>
+    </td></tr>`;
 
     try {
-        const res = await fetchData(`dashboard_indikator.php?year=${dashYearStr}`);
+        const res = await fetchData(`dashboard_indikator.php?year=${dashYearStr}&month=${dashMonthStr}`);
         
         if (res && res.data && res.data.length > 0) {
             let html1 = '';
             res.data.forEach(row => {
                 html1 += `<tr><td style="text-align: left; font-weight: 600;">${row.name}</td>`;
-                row.values.forEach(v => {
+                row.values.forEach((v, index) => {
                     const cls = v === 100 ? 'text-green-data' : (v === 0 ? 'text-gray-400' : 'text-red-data');
-                    html1 += `<td class="${cls}">${v}%</td>`;
+                    if (dashMonthStr === '' || parseInt(dashMonthStr) === index + 1) {
+                        html1 += `<td class="${cls}">${v}%</td>`;
+                    }
                 });
-                const avgCls = row.avg === 100 ? 'text-green-data' : (row.avg === 0 ? 'text-gray-400' : 'text-red-data');
-                html1 += `<td class="${avgCls}" style="font-weight: 700;">${row.avg}%</td></tr>`;
+                if (dashMonthStr === '') {
+                    const avgCls = row.avg === 100 ? 'text-green-data' : (row.avg === 0 ? 'text-gray-400' : 'text-red-data');
+                    html1 += `<td class="${avgCls}" style="font-weight: 700;">${row.avg}%</td>`;
+                }
+                html1 += `</tr>`;
             });
             tbodyIndikator.innerHTML = html1;
         } else {
-            tbodyIndikator.innerHTML = `<tr><td colspan="14" class="text-center py-4 text-gray-500">Belum ada data dokumen untuk tahun ${dashYearStr}</td></tr>`;
+            tbodyIndikator.innerHTML = `<tr><td colspan="${dashMonthStr ? 2 : 14}" class="text-center py-4 text-gray-500">Belum ada data dokumen untuk tahun ${dashYearStr}</td></tr>`;
         }
     } catch (e) {
         console.error("Gagal mengambil data indikator:", e);
-        tbodyIndikator.innerHTML = `<tr><td colspan="14" class="text-center py-4 text-red-500">Gagal memuat data dari server</td></tr>`;
+        tbodyIndikator.innerHTML = `<tr><td colspan="${dashMonthStr ? 3 : 14}" class="text-center py-4 text-red-500">Gagal memuat data dari server</td></tr>`;
     }
 
     // 2. Setup Charts Default
@@ -1595,7 +1662,7 @@ window.renderDashboardCharts = async function () {
 
     // Fetch dynamic data for the 4 charts
     try {
-        const chartRes = await fetchData(`dashboard_charts.php?year=${dashYearStr}`);
+        const chartRes = await fetchData(`dashboard_charts.php?year=${dashYearStr}&month=${dashMonthStr}`);
         if (chartRes && chartRes.status === 'success' && chartRes.data) {
             const cData = chartRes.data;
 
@@ -1618,17 +1685,14 @@ window.renderDashboardCharts = async function () {
             if (cData.laporanOperasi) {
                 createBarChart('chartOperasi', cData.laporanOperasi.labels, cData.laporanOperasi.data, '#4a90e2');
             }
+            // Chart 5: Formulir
+            if (cData.formulirRekamMedis) {
+                createBarChart('chartFormulir', cData.formulirRekamMedis.labels, cData.formulirRekamMedis.data, '#4a90e2');
+            }
         }
     } catch (e) {
         console.error("Gagal mengambil data chart:", e);
     }
-
-    // Chart 5: Formulir
-    createBarChart('chartFormulir',
-        ['ASESMEN NYERI', 'RM 8.25 SERAH TERIMA ASUHAN PASIEN', 'RM 17.6 PERMINTAAN AMBULANS', 'ASUHAN KEPERAWATAN', 'RM 2.1 PERSETUJUAN UMUM', 'RM 17.2 CEKLIST PASIEN PULANG', 'RM 9.9 CEKLIS TRANSFUSI', 'RM 1.6 RESUME KEPERAWATAN', 'LEMBAR OBSERVASI (EWS)', 'ASESMEN RISIKO JATUH', 'ASESMEN AWAL KEPERAWATAN', 'RM 6.1 CATATAN PERKEMBANGAN', 'RM 11.2 LAPORAN SERAH TERIMA', 'RM 10.4 INFORMASI OBAT PULANG', 'RM 10.1 CATATAN PENGOBATAN', 'RM 2.8 PEMBERIAN INFORMASI EDUKASI'],
-        [7, 30, 34, 95, 111, 135, 143, 257, 296, 328, 336, 896, 1201, 1360, 2150, 3062],
-        '#4a90e2'
-    );
 };
 
 // ===== LAPORAN KELENGKAPAN RESUME MEDIS =====
