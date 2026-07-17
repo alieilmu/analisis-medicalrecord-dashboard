@@ -7,19 +7,20 @@ try {
     $year = isset($_GET['year']) ? (int)$_GET['year'] : (int)date('Y');
 
     // Query 1: Global metrics per month
-    $sql1 = "SELECT 
-                MONTH(k.tgl_keluar) as m,
-                COUNT(kd.id) as total_docs,
-                SUM(kd.cek_idt) as total_idt,
-                SUM(kd.cek_tpas) as total_tpas,
-                SUM(kd.cek_tdok) as total_tdok,
-                SUM(kd.cek_tper) as total_tper,
-                SUM(CASE WHEN kd.cek_terbaca=1 AND kd.cek_singkatan=1 AND kd.cek_koreksi=1 AND kd.cek_bagian_kosong=1 THEN 1 ELSE 0 END) as total_baik,
-                SUM(CASE WHEN TIMESTAMPDIFF(HOUR, kd.created_at, COALESCE(kd.updated_at, kd.created_at)) <= 24 THEN 1 ELSE 0 END) as total_waktu
-             FROM kelengkapan_dokumen kd
-             JOIN kunjungan_rm k ON kd.kunjungan_id = k.id
-             WHERE YEAR(k.tgl_keluar) = :year
-             GROUP BY MONTH(k.tgl_keluar)";
+    // GANTI MENJADI KODE INI:
+$sql1 = "SELECT 
+            COALESCE(MONTH(k.tgl_keluar), MONTH(CURDATE())) as m,
+            COUNT(kd.id) as total_docs,
+            SUM(COALESCE(kd.cek_idt, 0)) as total_idt,
+            SUM(COALESCE(kd.cek_tpas, 0)) as total_tpas,
+            SUM(COALESCE(kd.cek_tdok, 0)) as total_tdok,
+            SUM(COALESCE(kd.cek_tper, 0)) as total_tper,
+            SUM(CASE WHEN kd.cek_terbaca=1 AND kd.cek_singkatan=1 AND kd.cek_koreksi=1 AND kd.cek_bagian_kosong=1 THEN 1 ELSE 0 END) as total_baik,
+            SUM(CASE WHEN TIMESTAMPDIFF(HOUR, kd.created_at, COALESCE(kd.updated_at, kd.created_at)) <= 24 THEN 1 ELSE 0 END) as total_waktu
+         FROM dokter d
+         LEFT JOIN kelengkapan_dokumen kd ON kd.pengisi_tersangka LIKE CONCAT('%', d.name, '%')
+         LEFT JOIN kunjungan_rm k ON kd.kunjungan_id = k.id AND YEAR(k.tgl_keluar) = :year
+         GROUP BY COALESCE(MONTH(k.tgl_keluar), MONTH(CURDATE()))";
     
     $stmt1 = $db->prepare($sql1);
     $stmt1->execute([':year' => $year]);
@@ -52,14 +53,15 @@ try {
     $inPlaceholders = implode(',', array_fill(0, count($allDocIds), '?'));
 
     $sql2 = "SELECT 
-                MONTH(k.tgl_keluar) as m,
+                COALESCE(MONTH(k.tgl_keluar), MONTH(CURDATE())) as m,
                 kd.dokumen_id,
                 COUNT(kd.id) as total_doc,
                 SUM(CASE WHEN kd.status_kelengkapan = 'Lengkap' THEN 1 ELSE 0 END) as total_lengkap
-             FROM kelengkapan_dokumen kd
-             JOIN kunjungan_rm k ON kd.kunjungan_id = k.id
-             WHERE YEAR(k.tgl_keluar) = ? AND kd.dokumen_id IN ($inPlaceholders)
-             GROUP BY MONTH(k.tgl_keluar), kd.dokumen_id";
+             FROM dokter d
+             LEFT JOIN kelengkapan_dokumen kd ON kd.pengisi_tersangka LIKE CONCAT('%', d.name, '%')
+             LEFT JOIN kunjungan_rm k ON kd.kunjungan_id = k.id AND YEAR(k.tgl_keluar) = ?
+             WHERE kd.dokumen_id IN ($inPlaceholders)
+             GROUP BY COALESCE(MONTH(k.tgl_keluar), MONTH(CURDATE())), kd.dokumen_id";
     
     $params2 = array_merge([$year], $allDocIds);
     $stmt2 = $db->prepare($sql2);
