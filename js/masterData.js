@@ -2808,6 +2808,7 @@ function goToStep1() {
             const resData = await response.json();
 
             // Success feedback
+            // Land on Resume Analisis (not the Dashboard) after the reload that clears the form state.
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     title: 'Berhasil!',
@@ -2815,10 +2816,12 @@ function goToStep1() {
                     icon: 'success',
                     confirmButtonText: 'OK'
                 }).then(() => {
+                    sessionStorage.setItem('postSubmitRedirectTarget', 'view-resume-analisis');
                     location.reload(); // Simple refresh to clear state
                 });
             } else {
                 alert(`Berhasil menyimpan Transaksi: ${resData.kunjungan_id}`);
+                sessionStorage.setItem('postSubmitRedirectTarget', 'view-resume-analisis');
                 location.reload();
             }
 

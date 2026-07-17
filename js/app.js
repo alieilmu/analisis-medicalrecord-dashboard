@@ -144,6 +144,15 @@ window.initDashboard = function () {
 
     // 6. Initialize Theme
     initTheme();
+
+    // 7. If we just reloaded after saving a Kunjungan Analisis, jump straight
+    // to the requested view instead of landing on the default Dashboard.
+    const postSubmitTarget = sessionStorage.getItem('postSubmitRedirectTarget');
+    if (postSubmitTarget) {
+        sessionStorage.removeItem('postSubmitRedirectTarget');
+        const link = document.querySelector(`.sidebar-nav .nav-link[data-target="${postSubmitTarget}"]`);
+        if (link) link.click();
+    }
 }
 
 async function prefetchMasterData() {
