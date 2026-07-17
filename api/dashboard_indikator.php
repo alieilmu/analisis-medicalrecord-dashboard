@@ -19,6 +19,7 @@ try {
             JOIN kunjungan_rm k ON kd.kunjungan_id = k.id
             JOIN dokumen d ON kd.dokumen_id = d.id
             WHERE YEAR(k.tgl_keluar) = :year
+            AND d.case_id = 'WJB'
             " . ($month ? "AND MONTH(k.tgl_keluar) = :month" : "") . "
             GROUP BY d.id, d.name, MONTH(k.tgl_keluar)";
 
@@ -48,46 +49,50 @@ try {
         $docsData[$id]['months'][$m]['lengkap'] += (int)$row['total_lengkap'];
     }
 
-    // Sort documents by `total_incomplete` descending
-    usort($docsData, function($a, $b) {
-        return $b['total_incomplete'] - $a['total_incomplete'];
-    });
-
-    // Take top 10
-    $topDocs = array_slice($docsData, 0, 10);
-
-    // Format output exactly like the frontend expects:
-    // { name: 'Doc Name', values: [100, 95, ... 12 months], avg: 90 }
+    // Compute monthly values & completeness ratio for each WJB document first,
+    // then rank by lowest completeness (not raw incomplete count) so the
+    // ranking stays correct whichever period (year or a single month) is selected.
     $formattedData = [];
-    foreach($topDocs as $doc) {
+    foreach($docsData as $doc) {
         $values = [];
         $totalDocsYear = 0;
         $totalLengkapYear = 0;
-        
+
         for($m=1; $m<=12; $m++) {
             $monthData = $doc['months'][$m];
             $totalDocsYear += $monthData['total'];
             $totalLengkapYear += $monthData['lengkap'];
-            
+
             if ($monthData['total'] > 0) {
                 $values[] = round(($monthData['lengkap'] / $monthData['total']) * 100);
             } else {
                 $values[] = 0; // Or null, depending on preference
             }
         }
-        
-        $avg = 0;
-        if ($totalDocsYear > 0) {
-            $avg = round(($totalLengkapYear / $totalDocsYear) * 100);
-        }
-        
+
+        $ratio = $totalDocsYear > 0 ? ($totalLengkapYear / $totalDocsYear) : 0;
+
         $formattedData[] = [
             'name' => $doc['name'],
             'values' => $values,
-            'avg' => $avg,
-            'incomplete' => $doc['total_incomplete']
+            'avg' => round($ratio * 100),
+            'incomplete' => $doc['total_incomplete'],
+            '_ratio' => $ratio
         ];
     }
+
+    // Lowest completeness first; tie-break by higher incomplete count
+    usort($formattedData, function($a, $b) {
+        if ($a['_ratio'] !== $b['_ratio']) return $a['_ratio'] <=> $b['_ratio'];
+        return $b['incomplete'] - $a['incomplete'];
+    });
+
+    // Show only the 10 worst-performing mandatory documents
+    $formattedData = array_slice($formattedData, 0, 10);
+    foreach ($formattedData as &$row) {
+        unset($row['_ratio']);
+    }
+    unset($row);
 
     echo json_encode([
         'status' => 'success',
