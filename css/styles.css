@@ -1849,9 +1849,104 @@ th.sortable.desc::after {
         border: 1px solid #000 !important;
         padding: 8px;
     }
+
+    /* Letterhead (kop surat) shown at the top of A4 report/dashboard prints */
+    .print-letterhead {
+        display: block !important;
+        color: #000 !important;
+        margin-bottom: 0.6rem;
+    }
+
+    .print-letterhead-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .print-letterhead-logo {
+        height: 48px;
+        width: auto;
+    }
+
+    .print-letterhead-info h1 {
+        font-size: 1rem !important;
+        font-weight: 800;
+        margin: 0;
+        letter-spacing: 0.03em;
+        color: #000 !important;
+    }
+
+    .print-letterhead-info p {
+        font-size: 0.7rem !important;
+        margin: 0;
+        color: #333 !important;
+    }
+
+    .print-letterhead-divider {
+        border: none;
+        border-top: 2px solid #000;
+        margin: 0.4rem 0 0.5rem;
+    }
+
+    .print-report-title {
+        font-size: 0.95rem !important;
+        font-weight: 700;
+        text-align: center;
+        text-transform: uppercase;
+        margin: 0 0 0.5rem;
+        color: #000 !important;
+    }
+
+    /* Signature block shown at the bottom of the printed page */
+    .print-signature-block {
+        display: block !important;
+        color: #000 !important;
+        margin-top: 1.5rem;
+        page-break-inside: avoid;
+    }
+
+    .print-printed-at {
+        font-size: 0.7rem !important;
+        color: #333 !important;
+        margin: 0 0 0.75rem;
+    }
+
+    .print-signature-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .print-signature-table td {
+        width: 50%;
+        text-align: center;
+        vertical-align: top;
+        font-size: 0.78rem !important;
+        padding: 0 1rem;
+        border: none !important;
+    }
+
+    .print-signature-space {
+        height: 60px;
+    }
+
+    .print-signature-name {
+        font-weight: 700;
+        text-decoration: underline;
+        margin: 0;
+    }
+
+    .print-signature-jabatan {
+        margin: 0.1rem 0 0;
+        color: #333 !important;
+    }
 }
 
 #print-section {
+    display: none;
+}
+
+.print-letterhead,
+.print-signature-block {
     display: none;
 }
 

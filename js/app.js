@@ -182,8 +182,15 @@ window.initPengaturan = async function() {
                         <tr>
                             <td>${user.name}</td>
                             <td>${user.username}</td>
+                            <td>${user.jabatan || '-'}</td>
                             <td><span class="badge ${user.type === 'admin' ? 'badge-primary' : (user.type === 'Developer' ? 'badge-warning' : 'badge-success')}">${user.type}</span></td>
                             <td>${user.created_at || '-'}</td>
+                            <td>
+                                <button class="btn-icon-only" title="Edit"
+                                    onclick='editUserAccount(${user.id}, ${JSON.stringify(user.name)}, ${JSON.stringify(user.jabatan || "")}, ${JSON.stringify(user.type)})'>
+                                    <i class="ph ph-pencil-simple"></i>
+                                </button>
+                            </td>
                         </tr>
                     `).join('');
                 }
@@ -191,6 +198,20 @@ window.initPengaturan = async function() {
         }
     } catch (error) {
         console.error('Failed to load users', error);
+    }
+
+    // Load Kepala Rekam Medis settings for the print signature configuration
+    try {
+        const res = await fetch('api/settings.php');
+        const result = await res.json();
+        if (result.status === 'success') {
+            const nameInput = document.getElementById('settingKepalaRmName');
+            const jabatanInput = document.getElementById('settingKepalaRmJabatan');
+            if (nameInput) nameInput.value = result.data.kepala_rm_name || '';
+            if (jabatanInput) jabatanInput.value = result.data.kepala_rm_jabatan || 'Kepala Rekam Medis';
+        }
+    } catch (error) {
+        console.error('Failed to load app settings', error);
     }
 }
 
@@ -206,6 +227,7 @@ window.submitNewUser = async function(e) {
             name: document.getElementById('newUserName').value,
             username: document.getElementById('newUserUsername').value,
             password: document.getElementById('newUserPassword').value,
+            jabatan: document.getElementById('newUserJabatan').value,
             type: document.getElementById('newUserType').value
         };
 
@@ -230,6 +252,82 @@ window.submitNewUser = async function(e) {
     } finally {
         btn.innerHTML = originalText;
         btn.disabled = false;
+    }
+}
+
+window.editUserAccount = async function(id, currentName, currentJabatan, currentType) {
+    if (typeof Swal === 'undefined') return;
+
+    const { value: formValues } = await Swal.fire({
+        title: 'Edit Pengguna',
+        html: `
+            <div style="text-align:left;">
+                <label style="font-size:0.8rem; font-weight:600;">Nama Lengkap</label>
+                <input id="swalEditName" class="swal2-input" value="${currentName.replace(/"/g, '&quot;')}" style="margin:4px 0 12px;">
+                <label style="font-size:0.8rem; font-weight:600;">Jabatan</label>
+                <input id="swalEditJabatan" class="swal2-input" value="${currentJabatan.replace(/"/g, '&quot;')}" style="margin:4px 0 12px;" placeholder="mis. Kepala Instalasi Rekam Medis">
+                <label style="font-size:0.8rem; font-weight:600;">Tipe Akses</label>
+                <select id="swalEditType" class="swal2-select" style="margin:4px 0 12px; width:100%;">
+                    <option value="petugas" ${currentType === 'petugas' ? 'selected' : ''}>Petugas</option>
+                    <option value="admin" ${currentType === 'admin' ? 'selected' : ''}>Admin</option>
+                    <option value="Developer" ${currentType === 'Developer' ? 'selected' : ''}>Developer</option>
+                </select>
+                <label style="font-size:0.8rem; font-weight:600;">Password Baru (kosongkan jika tidak diubah)</label>
+                <input id="swalEditPassword" type="password" class="swal2-input" style="margin:4px 0;">
+            </div>
+        `,
+        focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonText: 'Simpan',
+        cancelButtonText: 'Batal',
+        preConfirm: () => ({
+            name: document.getElementById('swalEditName').value,
+            jabatan: document.getElementById('swalEditJabatan').value,
+            type: document.getElementById('swalEditType').value,
+            password: document.getElementById('swalEditPassword').value
+        })
+    });
+
+    if (!formValues) return;
+
+    try {
+        const res = await fetch('api/users.php', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, ...formValues })
+        });
+        const result = await res.json();
+        if (res.ok && result.status === 'success') {
+            initPengaturan();
+        } else {
+            Swal.fire('Gagal', result.message || 'Terjadi kesalahan', 'error');
+        }
+    } catch (error) {
+        console.error(error);
+        Swal.fire('Gagal', 'Kesalahan jaringan', 'error');
+    }
+}
+
+window.saveKepalaRmSetting = async function() {
+    const name = document.getElementById('settingKepalaRmName')?.value || '';
+    const jabatan = document.getElementById('settingKepalaRmJabatan')?.value || 'Kepala Rekam Medis';
+
+    try {
+        const res = await fetch('api/settings.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ kepala_rm_name: name, kepala_rm_jabatan: jabatan })
+        });
+        const result = await res.json();
+        if (res.ok && result.status === 'success') {
+            if (typeof showToast === 'function') showToast('Pengaturan berhasil disimpan', 'success');
+            else alert('Pengaturan berhasil disimpan');
+        } else {
+            alert('Gagal: ' + (result.message || 'Error tidak diketahui'));
+        }
+    } catch (error) {
+        console.error(error);
+        alert('Terjadi kesalahan jaringan.');
     }
 }
 
@@ -1460,6 +1558,95 @@ window.printPrKunjungan = function (item) {
     } catch (err) {
         alert('Gagal cetak: ' + err.message);
     }
+};
+
+/**
+ * Print a report/dashboard view on A4 paper with a hospital letterhead (kop surat)
+ * and a 2-column signature block: the logged-in user, and the configured Kepala Rekam Medis.
+ * Reuses the existing @media print A4 rules (styles.css) that already hide the
+ * sidebar/topbar/buttons for the active .view-section.
+ */
+window.printWithLetterhead = async function (reportTitle) {
+    const activeView = document.querySelector('.view-section.active');
+    if (!activeView) {
+        window.print();
+        return;
+    }
+
+    let userName = '-';
+    let userJabatan = '-';
+    let kepalaName = '-';
+    let kepalaJabatan = 'Kepala Rekam Medis';
+
+    try {
+        const [sessionRes, settingsRes] = await Promise.all([
+            fetch('api/auth/session.php').then(r => r.json()).catch(() => null),
+            fetch('api/settings.php').then(r => r.json()).catch(() => null)
+        ]);
+
+        if (sessionRes && sessionRes.isLoggedIn) {
+            userName = sessionRes.user.name || '-';
+            userJabatan = sessionRes.user.jabatan || '-';
+        }
+        if (settingsRes && settingsRes.status === 'success') {
+            kepalaName = settingsRes.data.kepala_rm_name || '-';
+            kepalaJabatan = settingsRes.data.kepala_rm_jabatan || 'Kepala Rekam Medis';
+        }
+    } catch (err) {
+        console.error('Gagal memuat data untuk cetak:', err);
+    }
+
+    const printedAt = new Date().toLocaleString('id-ID', {
+        day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+
+    const header = document.createElement('div');
+    header.className = 'print-letterhead';
+    header.innerHTML = `
+        <div class="print-letterhead-row">
+            <img src="img/Logo Edelweiss hospital-01.svg" class="print-letterhead-logo" alt="Logo">
+            <div class="print-letterhead-info">
+                <h1>EDELWEISS HOSPITAL</h1>
+                <p>@edelweisshospital &nbsp;&middot;&nbsp; Call Us: 150-550</p>
+            </div>
+        </div>
+        <hr class="print-letterhead-divider">
+        <h2 class="print-report-title">${reportTitle}</h2>
+    `;
+
+    const footer = document.createElement('div');
+    footer.className = 'print-signature-block';
+    footer.innerHTML = `
+        <p class="print-printed-at">Dicetak pada: ${printedAt}</p>
+        <table class="print-signature-table">
+            <tr>
+                <td>
+                    <p>Dianalisis oleh,</p>
+                    <div class="print-signature-space"></div>
+                    <p class="print-signature-name">${userName}</p>
+                    <p class="print-signature-jabatan">${userJabatan}</p>
+                </td>
+                <td>
+                    <p>Mengetahui,</p>
+                    <div class="print-signature-space"></div>
+                    <p class="print-signature-name">${kepalaName}</p>
+                    <p class="print-signature-jabatan">${kepalaJabatan}</p>
+                </td>
+            </tr>
+        </table>
+    `;
+
+    activeView.prepend(header);
+    activeView.appendChild(footer);
+
+    const cleanup = () => {
+        header.remove();
+        footer.remove();
+        window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+
+    setTimeout(() => window.print(), 50);
 };
 
 /**

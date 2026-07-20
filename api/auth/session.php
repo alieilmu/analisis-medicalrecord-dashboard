@@ -11,6 +11,7 @@ if (isset($_SESSION['user_id'])) {
             "id" => $_SESSION['user_id'],
             "username" => $_SESSION['username'],
             "name" => $_SESSION['name'],
+            "jabatan" => isset($_SESSION['jabatan']) ? $_SESSION['jabatan'] : '',
             "type" => isset($_SESSION['type']) ? $_SESSION['type'] : 'petugas'
         ]
     ]);
