@@ -678,11 +678,6 @@ button {
     min-width: 800px;
 }
 
-white-space: nowrap;
-font-size: 11px;
-/* smaller table copy */
-}
-
 .data-table th {
     background-color: var(--bg-surface-hover);
     color: var(--text-dark);
@@ -690,7 +685,7 @@ font-size: 11px;
     text-align: left;
     padding: 0.6rem 0.75rem;
     border-bottom: 2px solid var(--border-color);
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.02em;
 }
 
