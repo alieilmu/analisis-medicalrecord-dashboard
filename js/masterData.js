@@ -3033,6 +3033,7 @@ function goToStep1() {
 
     // ── Table Renderer ────────────────────────────────────────────────────
     function renderKLPCMTable(tbody, data, badgeId, label, chartId) {
+        const detailType = { 'Unit': 'unit', 'Dokter': 'dokter', 'KSM': 'ksm' }[label] || 'unit';
         tbody.innerHTML = '';
         if (badgeId) {
             const badge = document.getElementById(badgeId);
@@ -3076,13 +3077,68 @@ function goToStep1() {
                         </div>
                     </td>
                     <td class="text-center">
-                        <button class="btn btn-sm btn-light border shadow-sm" onclick="showKlpcmDetail('${item.name}')" title="Lihat Detail" style="border-radius: 6px;">
+                        <button class="btn btn-sm btn-light border shadow-sm" onclick="showKlpcmDetail('${item.name.replace(/'/g, "\\'")}', '${detailType}')" title="Lihat Detail" style="border-radius: 6px;">
                             <i class="ph ph-eye text-primary"></i>
                         </button>
                     </td>
                 </tr>`;
         });
     }
+
+    // ── KLPCM Detail Modal ─────────────────────────────────────────────────
+    // Lists the individual documents behind a unit/dokter/KSM's "Tidak Lengkap" count.
+    // 'Belum Lengkap' and 'Tidak Ada' are both surfaced as a single red "Belum Lengkap" note.
+    window.showKlpcmDetail = async function(name, type) {
+        const monthSelect = document.getElementById('filterKlpcmMonth');
+        const yearSelect = document.getElementById('filterKlpcmYear');
+        const month = monthSelect?.value || (new Date().getMonth() + 1);
+        const year = yearSelect?.value || new Date().getFullYear();
+
+        if (typeof Swal === 'undefined') return;
+
+        Swal.fire({
+            title: `Detail: ${name}`,
+            html: '<div class="text-center py-4"><i class="ph ph-spinner ph-spin" style="font-size:1.5rem;"></i></div>',
+            width: 650,
+            showCloseButton: true,
+            confirmButtonText: 'Tutup'
+        });
+
+        try {
+            const res = await fetch(`${API_BASE_URL}/klpcm_detail.php?month=${month}&year=${year}&type=${type}&name=${encodeURIComponent(name)}`);
+            const result = await res.json();
+            if (result.status !== 'success') throw new Error(result.message || 'Gagal memuat detail');
+
+            const rows = result.data;
+            let html;
+            if (rows.length === 0) {
+                html = `<p class="text-muted py-3">Tidak ada dokumen belum lengkap untuk <strong>${name}</strong> pada periode ini.</p>`;
+            } else {
+                html = `
+                    <div style="max-height: 400px; overflow-y: auto; text-align:left;">
+                    <table class="data-table" style="width:100%; font-size:0.85rem;">
+                        <thead><tr><th>Tgl Keluar</th><th>Pasien</th><th>Dokumen</th><th>Status</th></tr></thead>
+                        <tbody>
+                        ${rows.map(r => `
+                            <tr>
+                                <td>${new Date(r.tgl_keluar).toLocaleDateString('id-ID')}</td>
+                                <td>${r.pasien_name}</td>
+                                <td>${r.dokumen_name}</td>
+                                <td><span style="display:inline-block; padding:2px 10px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(244,63,94,0.1); color:#e11d48;">Belum Lengkap</span></td>
+                            </tr>
+                        `).join('')}
+                        </tbody>
+                    </table>
+                    </div>
+                `;
+            }
+
+            Swal.update({ html });
+        } catch (err) {
+            console.error('KLPCM detail load error:', err);
+            Swal.update({ html: `<p class="text-danger py-3">Gagal memuat detail: ${err.message}</p>` });
+        }
+    };
 
     // ── Global Filter Logic for Dokter KSM ────────────────────────────────
     window.filterDokterByKSM = function() {

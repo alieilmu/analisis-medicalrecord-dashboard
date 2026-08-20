@@ -29,7 +29,7 @@ try {
             exit();
         }
 
-        $stmt = $db->query("SELECT id, username, name, type, created_at FROM users ORDER BY created_at DESC");
+        $stmt = $db->query("SELECT id, username, name, jabatan, type, created_at FROM users ORDER BY created_at DESC");
         $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
         echo json_encode(["status" => "success", "data" => $users]);
 
@@ -59,11 +59,40 @@ try {
         }
 
         $password = password_hash($data->password, PASSWORD_DEFAULT);
-        
-        $stmt = $db->prepare("INSERT INTO users (username, password, name, type) VALUES (?, ?, ?, ?)");
-        $stmt->execute([$data->username, $password, $data->name, $data->type]);
-        
+        $jabatan = isset($data->jabatan) ? $data->jabatan : null;
+
+        $stmt = $db->prepare("INSERT INTO users (username, password, name, jabatan, type) VALUES (?, ?, ?, ?, ?)");
+        $stmt->execute([$data->username, $password, $data->name, $jabatan, $data->type]);
+
         echo json_encode(["status" => "success", "message" => "User berhasil dibuat"]);
+    } elseif ($method === 'PUT') {
+        // Only admin can edit users
+        if (!isAdmin()) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "message" => "Forbidden: Admin access required"]);
+            exit();
+        }
+
+        $data = json_decode(file_get_contents("php://input"));
+
+        if (!isset($data->id) || !isset($data->name) || !isset($data->type)) {
+            http_response_code(400);
+            echo json_encode(["status" => "error", "message" => "Data tidak lengkap"]);
+            exit();
+        }
+
+        $jabatan = isset($data->jabatan) ? $data->jabatan : null;
+
+        if (!empty($data->password)) {
+            $password = password_hash($data->password, PASSWORD_DEFAULT);
+            $stmt = $db->prepare("UPDATE users SET name = ?, jabatan = ?, type = ?, password = ? WHERE id = ?");
+            $stmt->execute([$data->name, $jabatan, $data->type, $password, $data->id]);
+        } else {
+            $stmt = $db->prepare("UPDATE users SET name = ?, jabatan = ?, type = ? WHERE id = ?");
+            $stmt->execute([$data->name, $jabatan, $data->type, $data->id]);
+        }
+
+        echo json_encode(["status" => "success", "message" => "User berhasil diperbarui"]);
     } else {
         http_response_code(405);
         echo json_encode(["status" => "error", "message" => "Method not allowed"]);
