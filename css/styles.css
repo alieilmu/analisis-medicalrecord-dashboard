@@ -2,7 +2,7 @@
    Design System & Variables
    ========================================================================== */
 :root {
-    /* Colors - Edelweiss Hospital Bandung (Cyan/Pink) */
+    /* Colors - Ilmu Hospital (Cyan/Pink) */
     --primary: #00AEEF;
     /* Cyan */
     --primary-hover: #0094CC;
@@ -1859,8 +1859,9 @@ th.sortable.desc::after {
     }
 
     .print-letterhead-logo {
-        height: 48px;
-        width: auto;
+        font-size: 2.5rem !important;
+        color: #000 !important;
+        line-height: 1;
     }
 
     .print-letterhead-info h1 {

@@ -1604,10 +1604,10 @@ window.printWithLetterhead = async function (reportTitle) {
     header.className = 'print-letterhead';
     header.innerHTML = `
         <div class="print-letterhead-row">
-            <img src="img/Logo Edelweiss hospital-01.svg" class="print-letterhead-logo" alt="Logo">
+            <i class="ph ph-hospital print-letterhead-logo"></i>
             <div class="print-letterhead-info">
-                <h1>EDELWEISS HOSPITAL</h1>
-                <p>@edelweisshospital &nbsp;&middot;&nbsp; Call Us: 150-550</p>
+                <h1>ILMU HOSPITAL</h1>
+                <p>@theultrarandomman &nbsp;&middot;&nbsp; WA: +62 878-3666-3011</p>
             </div>
         </div>
         <hr class="print-letterhead-divider">
